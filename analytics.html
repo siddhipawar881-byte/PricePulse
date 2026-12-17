@@ -24,10 +24,11 @@
             <a href="home.html">Home</a>
             <a href="products.html">Products</a>
             <a href="compare.html">Compare</a>
+            <a href="watchlist.html">Watchlist</a>
             <a href="analytics.html" class="active">Analytics</a>
         </div>
 
-        <button class="auth-button" onclick="window.location.href='login.html'">
+        <button class="auth-button" id="authButton" onclick="window.location.href='login.html'">
             Login
         </button>
 
@@ -373,7 +374,40 @@
             });
 
     </script>
+<script>
+async function checkLoginStatus() {
+    try {
+        const response = await fetch("http://127.0.0.1:3000/check-session", {
+            credentials: "include"
+        });
 
+        const data = await response.json();
+        const authButton = document.getElementById("authButton");
+
+        if (data.loggedIn) {
+            authButton.textContent = "Logout";
+
+            authButton.onclick = async function () {
+                await fetch("http://127.0.0.1:3000/logout", {
+                    method: "POST",
+                    credentials: "include"
+                });
+
+                window.location.href = "login.html";
+            };
+        } else {
+            authButton.textContent = "Login";
+            authButton.onclick = function () {
+                window.location.href = "login.html";
+            };
+        }
+    } catch (error) {
+        console.error("Login status error:", error);
+    }
+}
+
+checkLoginStatus();
+</script>
 </body>
 
 </html>
