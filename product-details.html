@@ -70,6 +70,7 @@
             </div>
         </div>
     </section>
+ 
     <section class="price-history-section">
 
         <div class="price-history-header">
@@ -103,6 +104,10 @@
                 <canvas id="priceHistoryChart"></canvas>
 
             </div>
+
+            <p id="priceHistoryMessage" class="price-history-message" style="text-align: center; margin-top: 15px;">
+                Loading price history...
+            </p>
 
         </div>
 
@@ -168,6 +173,7 @@
 
             });
 
+
         // ================================
         // PRICE HISTORY
         // ================================
@@ -175,45 +181,129 @@
         let priceHistoryData = [];
         let priceHistoryChart = null;
 
+        const sellerSelect = document.getElementById("sellerSelect");
+        const historyMessage = document.getElementById("priceHistoryMessage");
+        const chartCanvas = document.getElementById("priceHistoryChart");
+
         fetch(`http://127.0.0.1:3000/products/${productId}/price-history`)
-            .then(response => response.json())
-            .then(data => {
-
-                priceHistoryData = data;
-
-                const sellerSelect =
-                    document.getElementById("sellerSelect");
-
-                const sellers = [
-                    ...new Set(data.map(item => item.seller))
-                ];
-
-                sellers.forEach(seller => {
-
-                    const option =
-                        document.createElement("option");
-
-                    option.value = seller;
-                    option.textContent = seller;
-
-                    sellerSelect.appendChild(option);
-
-                });
-
-                if (sellers.length > 0) {
-
-                    sellerSelect.value = sellers[0];
-
-                    drawPriceHistory(sellers[0]);
-
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error("Could not fetch price history.");
                 }
 
+                return response.json();
+            })
+            .then(data => {
+                priceHistoryData = data;
+
+                sellerSelect.innerHTML =
+                    '<option value="">Select a seller</option>';
+
+
+                const allowedSellers = ["Amazon", "Flipkart"];
+
+                const sellers = [
+                    ...new Set(
+                        data
+                            .map(item => item.seller)
+                            .filter(seller => allowedSellers.includes(seller))
+                    )
+                ];
+
+
+                if (sellers.length === 0) {
+                    historyMessage.textContent =
+                        "Price history is being collected for this product.";
+                    chartCanvas.style.display = "none";
+                    sellerSelect.disabled = true;
+                    return;
+                }
+
+                chartCanvas.style.display = "block";
+                sellerSelect.disabled = false;
+                historyMessage.textContent = "";
+
+                sellers.forEach(seller => {
+                    const option = document.createElement("option");
+                    option.value = seller;
+                    option.textContent = seller;
+                    sellerSelect.appendChild(option);
+                });
+
+                sellerSelect.value = sellers[0];
+                drawPriceHistory(sellers[0]);
             })
             .catch(error => {
+                console.error("Price history error:", error);
 
-                console.log("Price history error:", error);
+                historyMessage.textContent =
+                    "Could not load price history. Please try again later.";
 
+                chartCanvas.style.display = "none";
             });
+
+        function drawPriceHistory(seller) {
+            const sellerData = priceHistoryData
+                .filter(item => item.seller === seller)
+                .sort((a, b) =>
+                    new Date(a.recorded_at) - new Date(b.recorded_at)
+                );
+
+            if (priceHistoryChart) {
+                priceHistoryChart.destroy();
+                priceHistoryChart = null;
+            }
+
+            if (sellerData.length === 0) {
+                historyMessage.textContent =
+                    "No price history is available for this seller yet.";
+                return;
+            }
+
+            historyMessage.textContent =
+                sellerData.length === 1
+                    ? "Only one price observation is available so far. More data is needed to show a trend."
+                    : "";
+
+            const labels = sellerData.map(item =>
+                new Date(item.recorded_at).toLocaleDateString("en-IN")
+            );
+
+            const prices = sellerData.map(item => Number(item.price));
+
+            priceHistoryChart = new Chart(chartCanvas, {
+                type: "line",
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: seller + " Price",
+                        data: prices,
+                        tension: 0.3,
+                        fill: false,
+                        pointRadius: 5
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: false,
+                            ticks: {
+                                callback: value =>
+                                    "₹" + Number(value).toLocaleString("en-IN")
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        sellerSelect.addEventListener("change", function () {
+            if (this.value) {
+                drawPriceHistory(this.value);
+            }
+        });
 
 
         function drawPriceHistory(seller) {
@@ -383,6 +473,8 @@
 
         }
         loadBuyWaitInsight();
+
+        
     </script>
 </body>
 

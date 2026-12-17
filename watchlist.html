@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Watchlist | PricePulse</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #F8FAFC;
+            color: #111827;
+        }
+
+        /* Navigation Menu */
+
+        .menu-panel {
+            display: none;
+            padding: 15px 7%;
+            background: #FFFFFF;
+            border-top: 1px solid #E5E7EB;
+        }
+
+        .menu-panel.show {
+            display: block;
+        }
+
+        .menu-panel a {
+            display: block;
+            width: 100%;
+            padding: 10px 0;
+            text-decoration: none;
+            color: #111827;
+            font-size: 15px;
+        }
+
+        /* Page */
+
+        .watchlist-container {
+            width: 86%;
+            max-width: 1200px;
+            margin: 40px auto;
+        }
+
+        .page-heading {
+            margin-bottom: 25px;
+        }
+
+        .page-heading h1 {
+            font-size: 30px;
+            margin-bottom: 8px;
+        }
+
+        .page-heading p {
+            color: #6B7280;
+            font-size: 15px;
+        }
+
+        .watchlist-content {
+            background: #FFFFFF;
+            padding: 35px;
+            border: 1px solid #E5E7EB;
+            border-radius: 12px;
+            text-align: center;
+        }
+
+        .empty-icon {
+            font-size: 45px;
+            margin-bottom: 15px;
+        }
+
+        .watchlist-content h2 {
+            font-size: 21px;
+            margin-bottom: 10px;
+        }
+
+        .watchlist-content p {
+            color: #6B7280;
+            line-height: 1.6;
+        }
+
+        @media (max-width: 600px) {
+            .watchlist-container {
+                width: 92%;
+            }
+
+            .watchlist-content {
+                padding: 25px 15px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Navigation Menu -->
+    <div class="menu-panel" id="menuPanel">
+        <a href="home.html">Home</a>
+        <a href="products.html">Products</a>
+        <a href="watchlist.html">Watchlist</a>
+        <a href="analytics.html">Analytics</a>
+        <a href="about.html">About Us</a>
+    </div>
+
+    <!-- Watchlist Section -->
+    <main class="watchlist-container">
+
+        <div class="page-heading">
+            <h1>My Watchlist</h1>
+            <p>Keep track of your favourite products and their prices.</p>
+        </div>
+
+        <div class="watchlist-content" id="watchlistContent">
+            <div class="empty-icon">♡</div>
+            <h2>Your Watchlist is Empty</h2>
+            <p>
+                You haven't added any products yet.
+                Explore products and save your favourites here!
+            </p>
+        </div>
+
+    </main>
+
+    <script>
+        async function loadWatchlist() {
+            const watchlistContent = document.getElementById("watchlistContent");
+
+            try {
+                const response = await fetch("http://127.0.0.1:3000/watchlist", {
+                    credentials: "include"
+                });
+
+                if (response.status === 401) {
+                    watchlistContent.innerHTML = `
+                <h2>Please Login First</h2>
+                <p>Please login to view your watchlist.</p>
+                <a href="login.html">Login</a>
+            `;
+                    return;
+                }
+
+                if (!response.ok) {
+                    throw new Error("Could not load watchlist.");
+                }
+
+                const products = await response.json();
+
+                if (products.length === 0) {
+                    watchlistContent.innerHTML = `
+                <div class="empty-icon">♡</div>
+                <h2>Your Watchlist is Empty</h2>
+                <p>You haven't added any products yet. Explore products and save your favourites here!</p>
+            `;
+                    return;
+                }
+
+                watchlistContent.style.textAlign = "left";
+
+                watchlistContent.innerHTML = products.map(product => `
+            <div style="display:flex; align-items:center; gap:20px; padding:20px 0; border-bottom:1px solid #E5E7EB; flex-wrap:wrap;">
+
+                <img src="${product.image_url || ''}"
+                     alt="Product image"
+                     style="width:100px; height:100px; object-fit:contain;"
+                     onerror="this.style.display='none'">
+
+                <div style="flex:1; min-width:180px;">
+                    <h3>${escapeHTML(product.name)}</h3>
+                    <p style="color:#6B7280; margin-top:8px;">
+                        ${escapeHTML(product.category || "Other")}
+                    </p>
+                    <p style="margin-top:8px; font-weight:bold; color:#111827;">
+                        Current Price: ${product.current_price !== null ? "₹" + Number(product.current_price).toLocaleString("en-IN") : "Price unavailable"}
+                    </p>
+
+                    <p style="margin-top:5px; color:#6B7280;">
+                        Seller: ${escapeHTML(product.seller || "Unknown")}
+                    </p>
+                    <p style="margin-top:8px;">
+                        Target Price: ${product.target_price !== null ? "₹" + product.target_price : "Not set"}
+                    </p>
+
+                    <div style="margin-top:12px;">
+                        <input
+                            type="number"
+                            class="target-price-input"
+                            data-product-id="${product.product_id}"
+                            placeholder="Enter target price"
+                            min="0.01"
+                            step="0.01"
+                            style="padding:9px; width:160px; border:1px solid #ccc; border-radius:5px;"
+                        >
+
+                        <button
+                            class="save-target-btn"
+                            data-product-id="${product.product_id}"
+                            style="padding:9px 14px; background:#2563EB; color:white; border:none; border-radius:5px; cursor:pointer;">
+                            Save Target
+                        </button>
+                    </div>
+                    <button class="remove-watchlist-btn"
+                            data-product-id="${product.product_id}"
+                            style="margin-top:12px; padding:9px 16px; background:#EF4444; color:white; border:none; border-radius:6px; cursor:pointer;">
+                        Remove
+                    </button>
+                </div>
+
+            </div>
+        `).join("");
+                watchlistContent.querySelectorAll(".remove-watchlist-btn").forEach(button => {
+
+                    button.addEventListener("click", async function () {
+
+                        const productId = this.dataset.productId;
+
+                        if (!confirm("Are you sure you want to remove this product?")) {
+                            return;
+                        }
+
+                        try {
+                            const response = await fetch(
+                                `http://127.0.0.1:3000/watchlist/${productId}`,
+                                {
+                                    method: "DELETE",
+                                    credentials: "include"
+                                }
+                            );
+
+                            const data = await response.json();
+
+                            if (!response.ok) {
+                                alert(data.message || "Could not remove product.");
+                                return;
+                            }
+
+                            alert("Product removed successfully!");
+                            loadWatchlist();
+
+                        } catch (error) {
+                            console.error(error);
+                            alert("Something went wrong.");
+                        }
+
+                    });
+
+                });
+
+
+                watchlistContent.querySelectorAll(".save-target-btn").forEach(button => {
+
+                    button.addEventListener("click", async function () {
+
+                        const productId = this.dataset.productId;
+
+                        const input = watchlistContent.querySelector(
+                            `.target-price-input[data-product-id="${productId}"]`
+                        );
+
+                        const targetPrice = Number(input.value);
+
+                        if (!input.value || !Number.isFinite(targetPrice) || targetPrice <= 0) {
+                            alert("Please enter a valid target price.");
+                            return;
+                        }
+
+                        try {
+                            const response = await fetch(
+                                `http://127.0.0.1:3000/watchlist/${productId}`,
+                                {
+                                    method: "PUT",
+                                    headers: {
+                                        "Content-Type": "application/json"
+                                    },
+                                    credentials: "include",
+                                    body: JSON.stringify({
+                                        target_price: targetPrice
+                                    })
+                                }
+                            );
+
+                            const data = await response.json();
+
+                            if (!response.ok) {
+                                alert(data.message || "Could not update target price.");
+                                return;
+                            }
+
+                            alert("Target price saved successfully!");
+                            loadWatchlist();
+
+                        } catch (error) {
+                            console.error(error);
+                            alert("Something went wrong.");
+                        }
+
+                    });
+
+                });
+
+
+            } catch (error) {
+                console.error(error);
+                watchlistContent.innerHTML = "<p>Unable to load your watchlist. Please try again.</p>";
+            }
+        }
+
+        
+
+        function escapeHTML(value) {
+            return String(value).replace(/[&<>"']/g, character => ({
+                "&": "&amp;",
+                "<": "&lt;",
+                ">": "&gt;",
+                '"': "&quot;",
+                "'": "&#39;"
+            })[character]);
+        }
+
+        loadWatchlist();
+    </script>
+
+</body>
+
+</html>

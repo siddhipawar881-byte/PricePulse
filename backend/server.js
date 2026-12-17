@@ -37,6 +37,17 @@ function normalizeFlipkartProduct(product) {
     };
 }
 
+function isLoggedIn(req, res, next) {
+
+    if (!req.session.user) {
+        return res.status(401).json({
+            message: "Please login first."
+        });
+    }
+
+    next();
+}
+
 const app = express();
 
 app.use(cors({
@@ -198,6 +209,414 @@ app.post("/login", async (req, res) => {
                 email: user.email
             }
         });
+    });
+});
+
+
+app.post("/watchlist", isLoggedIn, (req, res) => {
+
+    const userId = req.session.user.id;
+
+    const {
+        product_id,
+        target_price,
+        name,
+        category,
+        description,
+        image_url,
+        seller,
+        price,
+        discount,
+        source,
+        sourceProductId,
+        productUrl
+    } = req.body;
+
+    // Validate target price
+    if (
+        target_price !== undefined &&
+        target_price !== null &&
+        target_price !== "" &&
+        (!Number.isFinite(Number(target_price)) ||
+            Number(target_price) <= 0)
+    ) {
+        return res.status(400).json({
+            message: "Invalid target price."
+        });
+    }
+
+    const targetPrice =
+        target_price === "" || target_price === undefined
+            ? null
+            : target_price;
+
+    // Add product to the user's Watchlist
+    function addToWatchlist(productId) {
+
+        const sql = `
+            INSERT INTO watchlist
+            (user_id, product_id, target_price)
+            VALUES (?, ?, ?)
+        `;
+
+        db.query(sql, [userId, productId, targetPrice], (err) => {
+
+            if (err) {
+                if (err.code === "ER_DUP_ENTRY") {
+                    return res.status(409).json({
+                        message: "Product already exists in your Watchlist."
+                    });
+                }
+
+                console.log("Watchlist error:", err);
+
+                return res.status(500).json({
+                    message: "Could not add product to Watchlist."
+                });
+            }
+
+            res.json({
+                message: "Product added to Watchlist successfully!",
+                product_id: productId
+            });
+        });
+    }
+
+    // CASE 1: Existing MySQL product
+    if (product_id !== undefined) {
+
+        const id = Number(product_id);
+
+        if (!Number.isInteger(id) || id <= 0) {
+            return res.status(400).json({
+                message: "Invalid product ID."
+            });
+        }
+
+        db.query(
+            "SELECT id FROM products WHERE id = ?",
+            [id],
+            (err, results) => {
+
+                if (err) {
+                    return res.status(500).json({
+                        message: "Could not verify product."
+                    });
+                }
+
+                if (results.length === 0) {
+                    return res.status(404).json({
+                        message: "Product not found."
+                    });
+                }
+
+                addToWatchlist(id);
+            }
+        );
+
+        return;
+    }
+
+    // CASE 2: Live Amazon / Flipkart product
+    if (!name || !name.trim()) {
+        return res.status(400).json({
+            message: "Product name is required."
+        });
+    }
+
+    const productSource = source || seller;
+
+    if (!productSource) {
+        return res.status(400).json({
+            message: "Product seller/source is required."
+        });
+    }
+
+    const validPrice =
+        Number.isFinite(Number(price)) && Number(price) > 0;
+
+    const normalizedPrice = validPrice ? Number(price) : null;
+
+    const normalizedDiscount =
+        Number.isFinite(Number(discount)) && Number(discount) >= 0
+            ? Number(discount)
+            : 0;
+
+    // Save seller price if available, then add to Watchlist
+    function savePriceAndWatchlist(productId) {
+
+        if (!validPrice) {
+            return addToWatchlist(productId);
+        }
+
+        const priceSql = `
+            INSERT INTO product_prices
+            (product_id, seller, price, discount, product_url)
+            VALUES (?, ?, ?, ?, ?)
+        `;
+
+        db.query(
+            priceSql,
+            [
+                productId,
+                productSource,
+                normalizedPrice,
+                normalizedDiscount,
+                productUrl || null
+            ],
+            (err) => {
+
+                if (err) {
+                    console.log("Product price error:", err);
+
+                    return res.status(500).json({
+                        message: "Could not save product price."
+                    });
+                }
+
+                addToWatchlist(productId);
+            }
+        );
+    }
+
+    // Save source information
+    function saveSourceAndPrice(productId) {
+
+        if (!sourceProductId) {
+            return savePriceAndWatchlist(productId);
+        }
+
+        const sourceSql = `
+            INSERT INTO product_sources
+            (product_id, source, source_product_id, product_url)
+            VALUES (?, ?, ?, ?)
+        `;
+
+        db.query(
+            sourceSql,
+            [
+                productId,
+                productSource,
+                String(sourceProductId),
+                productUrl || null
+            ],
+            (err) => {
+
+                if (err) {
+                    console.log("Product source error:", err);
+
+                    return res.status(500).json({
+                        message: "Could not save product source."
+                    });
+                }
+
+                savePriceAndWatchlist(productId);
+            }
+        );
+    }
+
+    // Create a new MySQL product
+    function createProduct() {
+
+        const productSql = `
+            INSERT INTO products
+            (name, category, description, image_url)
+            VALUES (?, ?, ?, ?)
+        `;
+
+        db.query(
+            productSql,
+            [
+                name.trim(),
+                category || "Other",
+                description || null,
+                image_url || null
+            ],
+            (err, result) => {
+
+                if (err) {
+                    console.log("Product creation error:", err);
+
+                    return res.status(500).json({
+                        message: "Could not save product."
+                    });
+                }
+
+                saveSourceAndPrice(result.insertId);
+            }
+        );
+    }
+
+    // Check whether this live product is already saved
+    if (sourceProductId) {
+
+        const findSql = `
+            SELECT product_id
+            FROM product_sources
+            WHERE source = ?
+            AND source_product_id = ?
+            LIMIT 1
+        `;
+
+        db.query(
+            findSql,
+            [productSource, String(sourceProductId)],
+            (err, results) => {
+
+                if (err) {
+                    console.log("Product lookup error:", err);
+
+                    return res.status(500).json({
+                        message: "Could not check existing product."
+                    });
+                }
+
+                if (results.length > 0) {
+
+                    return savePriceAndWatchlist(
+                        results[0].product_id
+                    );
+                }
+
+                createProduct();
+            }
+        );
+
+    } else {
+        createProduct();
+    }
+
+});
+
+
+app.get("/watchlist", isLoggedIn, (req, res) => {
+
+    const userId = req.session.user.id;
+
+    const sql = `
+        SELECT
+            w.id AS watchlist_id,
+            w.product_id,
+            w.target_price,
+            w.created_at,
+            p.name,
+            p.category,
+            p.description,
+            p.image_url,
+
+            (
+                SELECT pp.price
+                FROM product_prices pp
+                WHERE pp.product_id = p.id
+                ORDER BY pp.created_at DESC, pp.id DESC
+                LIMIT 1
+            ) AS current_price,
+
+            (
+                SELECT pp.seller
+                FROM product_prices pp
+                WHERE pp.product_id = p.id
+                ORDER BY pp.created_at DESC, pp.id DESC
+                LIMIT 1
+            ) AS seller
+        FROM watchlist w
+        JOIN products p ON w.product_id = p.id
+        WHERE w.user_id = ?
+        ORDER BY w.created_at DESC
+    `;
+
+    db.query(sql, [userId], (err, results) => {
+
+        if (err) {
+            console.log("Watchlist error:", err);
+
+            return res.status(500).json({
+                message: "Could not fetch Watchlist."
+            });
+        }
+
+        res.json(results);
+
+    });
+});
+
+app.delete("/watchlist/:productId", isLoggedIn, (req, res) => {
+
+    const userId = req.session.user.id;
+    const productId = req.params.productId;
+
+    const sql = `
+        DELETE FROM watchlist
+        WHERE user_id = ? AND product_id = ?
+    `;
+
+    db.query(sql, [userId, productId], (err, result) => {
+
+        if (err) {
+            console.log("Watchlist error:", err);
+
+            return res.status(500).json({
+                message: "Could not remove product."
+            });
+        }
+
+        if (result.affectedRows === 0) {
+            return res.status(404).json({
+                message: "Product not found in your Watchlist."
+            });
+        }
+
+        res.json({
+            message: "Product removed successfully!"
+        });
+
+    });
+});
+
+app.put("/watchlist/:productId", isLoggedIn, (req, res) => {
+
+    const userId = req.session.user.id;
+    const productId = req.params.productId;
+    const { target_price } = req.body;
+
+    if (
+        target_price === null ||
+        target_price === undefined ||
+        target_price === "" ||
+        !Number.isFinite(Number(target_price)) ||
+        Number(target_price) <= 0
+    ) {
+        return res.status(400).json({
+            message: "Please enter a valid target price."
+        });
+    }
+
+    const sql = `
+        UPDATE watchlist
+        SET target_price = ?
+        WHERE user_id = ? AND product_id = ?
+    `;
+
+    db.query(sql, [target_price, userId, productId], (err, result) => {
+
+        if (err) {
+            console.log("Watchlist error:", err);
+
+            return res.status(500).json({
+                message: "Could not update target price."
+            });
+        }
+
+        if (result.affectedRows === 0) {
+            return res.status(404).json({
+                message: "Product not found in your Watchlist."
+            });
+        }
+
+        res.json({
+            message: "Target price updated successfully!"
+        });
+
     });
 });
 
@@ -1165,6 +1584,161 @@ app.get("/product-sources/:source/:sourceProductId", (req, res) => {
 
 });
 
+
+app.post("/resolve-product", (req, res) => {
+
+    const {
+        source,
+        sourceProductId,
+        name,
+        price,
+        image,
+        productUrl
+    } = req.body;
+
+    if (!source || !sourceProductId || !name) {
+        return res.status(400).json({
+            message: "Source, source product ID and name are required."
+        });
+    }
+
+    // Step 1: Check whether this retailer product is already mapped
+    const checkSourceSQL = `
+        SELECT product_id
+        FROM product_sources
+        WHERE source = ? AND source_product_id = ?
+        LIMIT 1
+    `;
+
+    db.query(checkSourceSQL, [source, sourceProductId], (err, results) => {
+
+        if (err) {
+            console.log("Source check error:", err);
+            return res.status(500).json({ message: "Source check failed." });
+        }
+
+        if (results.length > 0) {
+            return savePrice(results[0].product_id);
+        }
+
+        // Step 2: Find an existing product with the exact same name
+        const findProductSQL = `
+            SELECT id
+            FROM products
+            WHERE LOWER(name) = LOWER(?)
+            LIMIT 1
+        `;
+
+        db.query(findProductSQL, [name], (err, products) => {
+
+            if (err) {
+                console.log("Product search error:", err);
+                return res.status(500).json({ message: "Product search failed." });
+            }
+
+            if (products.length > 0) {
+                return saveMapping(products[0].id);
+            }
+
+            // Step 3: Create a new product if it doesn't exist
+            const insertProductSQL = `
+                INSERT INTO products
+                (name, category, description, image_url)
+                VALUES (?, ?, ?, ?)
+            `;
+
+            db.query(
+                insertProductSQL,
+                [name, "General", "Product discovered through " + source, image || null],
+                (err, result) => {
+
+                    if (err) {
+                        console.log("Product creation error:", err);
+                        return res.status(500).json({
+                            message: "Could not create product."
+                        });
+                    }
+
+                    saveMapping(result.insertId);
+                }
+            );
+        });
+    });
+
+    // Step 4: Save retailer mapping
+    function saveMapping(productId) {
+
+        const mappingSQL = `
+            INSERT IGNORE INTO product_sources
+            (product_id, source, source_product_id, product_url)
+            VALUES (?, ?, ?, ?)
+        `;
+
+        db.query(
+            mappingSQL,
+            [productId, source, sourceProductId, productUrl || null],
+            (err) => {
+
+                if (err) {
+                    console.log("Mapping error:", err);
+                    return res.status(500).json({
+                        message: "Could not save product mapping."
+                    });
+                }
+
+                savePrice(productId);
+            }
+        );
+    }
+
+    // Step 5: Save retailer price
+    function savePrice(productId) {
+
+        const hasPrice =
+            price !== null &&
+            price !== undefined &&
+            price !== "" &&
+            Number.isFinite(Number(price)) &&
+            Number(price) >= 0;
+
+        if (!hasPrice) {
+            return res.json({
+                message: "Product linked successfully. Price unavailable.",
+                productId
+            });
+        }
+
+        const priceSQL = `
+            INSERT INTO product_prices
+            (product_id, seller, price, discount, product_url)
+            VALUES (?, ?, ?, ?, ?)
+            ON DUPLICATE KEY UPDATE
+                price = VALUES(price),
+                product_url = VALUES(product_url)
+        `;
+
+        db.query(
+            priceSQL,
+            [productId, source, Number(price), 0, productUrl || null],
+            (err) => {
+
+                if (err) {
+                    console.log("Price saving error:", err);
+                    return res.status(500).json({
+                        message: "Product linked, but price could not be saved."
+                    });
+                }
+
+                res.json({
+                    message: "Product linked successfully.",
+                    productId
+                });
+            }
+        );
+    }
+});
+
+
 app.post("/product-prices", (req, res) => {
 
     const {
@@ -1220,6 +1794,64 @@ app.post("/product-prices", (req, res) => {
     );
 
 });
+
+
+app.post("/contact", async (req, res) => {
+    try {
+        const { name, email, subject, message } = req.body;
+
+        // Check that all fields are provided
+        if (
+            !name?.trim() ||
+            !email?.trim() ||
+            !subject?.trim() ||
+            !message?.trim()
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Please fill in all fields."
+            });
+        }
+
+        // Basic email format validation
+        const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+        if (!emailPattern.test(email.trim())) {
+            return res.status(400).json({
+                success: false,
+                message: "Please enter a valid email address."
+            });
+        }
+
+        // Save the message in MySQL
+        const sql = `
+            INSERT INTO contact_messages
+                (name, email, subject, message)
+            VALUES (?, ?, ?, ?)
+        `;
+
+        await db.execute(sql, [
+            name.trim(),
+            email.trim(),
+            subject.trim(),
+            message.trim()
+        ]);
+
+        return res.status(201).json({
+            success: true,
+            message: "Your message has been saved successfully."
+        });
+
+    } catch (error) {
+        console.error("Contact form error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Could not submit your message. Please try again."
+        });
+    }
+});
+
 
 app.listen(3000, () => {
     console.log("Server running on http://localhost:3000");

@@ -1068,3 +1068,54 @@
 .buy-wait-box.wait h2 {
     color: #DC2626;
 }
+
+/* Sort Dropdown */
+
+.sort-container {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 15px 0 25px;
+}
+
+.sort-container label {
+    font-size: 15px;
+    font-weight: 600;
+    color: #333;
+}
+
+.sort-container select {
+    padding: 10px 38px 10px 14px;
+    border: 1px solid #d6d6d6;
+    border-radius: 8px;
+    background-color: #ffffff;
+    color: #333;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    outline: none;
+    transition: 0.2s ease;
+
+    /* Removes default browser appearance */
+    appearance: none;
+
+    /* Custom arrow */
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24'%3E%3Cpath d='M7 10l5 5 5-5' fill='none' stroke='%23666' stroke-width='2'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 13px center;
+}
+
+.sort-container select:hover {
+    border-color: #999;
+}
+
+.sort-container select:focus {
+    border-color: #6c63ff;
+    box-shadow: 0 0 0 3px rgba(108, 99, 255, 0.12);
+}
+
+.sort-container select option {
+    padding: 10px;
+    background: #ffffff;
+    color: #333;
+}

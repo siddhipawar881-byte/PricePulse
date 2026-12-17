@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>About Us | PricePulse</title>
+
+    <link rel="stylesheet" href="about.css">
+</head>
+
+<body>
+
+    <nav class="navbar">
+        <a href="home.html" class="logo">
+            Price<span>Pulse</span>
+        </a>
+
+        <div class="nav-right">
+            <a href="home.html" class="back-home">Home</a>
+        </div>
+    </nav>
+
+
+    <header class="hero">
+        <p class="eyebrow">SMARTER SHOPPING STARTS HERE</p>
+
+        <h1>About <span>PricePulse</span></h1>
+
+        <p>
+            Compare prices, discover better deals, and shop smarter.
+            PricePulse helps you make informed shopping decisions
+            without the hassle of checking multiple websites manually.
+        </p>
+    </header>
+
+
+    <main>
+
+        <!-- ABOUT US -->
+        <section class="section" id="about">
+            <div class="section-tag">WHO WE ARE</div>
+
+            <h2>About Us</h2>
+
+            <p>
+                PricePulse is a smart price intelligence platform
+                designed to make online shopping simpler and smarter.
+                We help users explore product prices across supported
+                shopping platforms and identify affordable options.
+            </p>
+
+            <p>
+                Our goal is to save users time, improve price awareness,
+                and make product comparisons easier through a simple,
+                user-friendly experience.
+            </p>
+        </section>
+
+
+        <!-- HOW IT WORKS -->
+        <section class="section how-section" id="how-it-works">
+            <div class="section-tag">SIMPLE & SMART</div>
+
+            <h2>How It Works</h2>
+
+            <p class="section-intro">
+                Finding a better deal takes just three simple steps.
+            </p>
+
+            <div class="steps">
+
+                <div class="step-card">
+                    <div class="step-number">01</div>
+                    <h3>Search</h3>
+                    <p>
+                        Enter the name of the product you want to buy
+                        in the PricePulse search bar.
+                    </p>
+                </div>
+
+                <div class="step-card">
+                    <div class="step-number">02</div>
+                    <h3>Compare</h3>
+                    <p>
+                        Explore available matching products and compare
+                        their listed prices across supported retailers.
+                    </p>
+                </div>
+
+                <div class="step-card">
+                    <div class="step-number">03</div>
+                    <h3>Shop Smarter</h3>
+                    <p>
+                        Check the available offers and visit the
+                        retailer's website to view the product.
+                    </p>
+                </div>
+
+            </div>
+        </section>
+
+
+
+        <!-- CONTACT US -->
+        <section class="section contact-section" id="contact">
+
+            <div class="section-tag">WE'RE HERE TO HELP</div>
+
+            <h2>Contact Us</h2>
+
+            <p class="contact-intro">
+                Have a question, found an issue, or want to share
+                a suggestion? Fill out the form below.
+            </p>
+
+            <form class="contact-form" id="contactForm">
+
+                <div class="form-group">
+                    <label for="contactName">Full Name</label>
+                    <input type="text" id="contactName" name="name" placeholder="Enter your name" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="contactEmail">Email Address</label>
+                    <input type="email" id="contactEmail" name="email" placeholder="Enter your email" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="contactSubject">Subject</label>
+                    <input type="text" id="contactSubject" name="subject" placeholder="What is this regarding?"
+                        required>
+                </div>
+
+                <div class="form-group">
+                    <label for="contactMessage">Message</label>
+                    <textarea id="contactMessage" name="message" rows="5" placeholder="Write your message here..."
+                        required></textarea>
+                </div>
+
+                <button type="submit" class="contact-button">
+                    Send Message
+                </button>
+
+                <p id="contactStatus" class="contact-status"></p>
+
+            </form>
+
+        </section>
+
+
+
+        <!-- PRIVACY POLICY -->
+        <section class="section privacy-section" id="privacy">
+            <div class="section-tag">YOUR PRIVACY MATTERS</div>
+
+            <h2>Privacy Policy</h2>
+
+            <p>
+                PricePulse aims to handle user information responsibly.
+                This section explains the general approach to privacy
+                when using the platform.
+            </p>
+
+            <h3>Information We Collect</h3>
+            <p>
+                Depending on the features you use, PricePulse may process
+                account details such as your name and email address.
+                Search queries and basic technical information may also
+                be processed to operate and improve the service.
+            </p>
+
+            <h3>How We Use Information</h3>
+            <p>
+                Information may be used to provide account access,
+                respond to enquiries, operate product searches, maintain
+                security, and improve the user experience.
+            </p>
+
+            <h3>Third-Party Retailers</h3>
+            <p>
+                PricePulse may link to external shopping websites.
+                Those websites have their own privacy policies and
+                practices. Please review them before sharing information
+                or making a purchase.
+            </p>
+
+            <h3>Data Security</h3>
+            <p>
+                We aim to use appropriate safeguards to protect
+                information. However, no online system can guarantee
+                absolute security.
+            </p>
+
+            <h3>Policy Updates</h3>
+            <p>
+                This policy may be updated as PricePulse develops.
+                Any revised version should be published on this page.
+            </p>
+
+            <p class="small-note">
+                This is an initial privacy-policy draft. Before publishing
+                PricePulse publicly, update it to reflect the information
+                your actual application collects, stores, and shares.
+            </p>
+        </section>
+
+    </main>
+
+
+    <footer class="footer">
+        <p>© 2026 PricePulse. All rights reserved.</p>
+
+        <div class="footer-links">
+            <a href="about.html">About Us</a>
+            <a href="about.html">How It Works</a>
+            <a href="about.html">Contact</a>
+            <a href="about.html">Privacy Policy</a>
+        </div>
+    </footer>
+
+    
+<script>
+    const contactForm = document.getElementById("contactForm");
+    const contactStatus = document.getElementById("contactStatus");
+
+    contactForm.addEventListener("submit", async function (event) {
+        event.preventDefault();
+
+        const submitButton = contactForm.querySelector(
+            'button[type="submit"]'
+        );
+
+        const formData = {
+            name: document.getElementById("contactName").value.trim(),
+            email: document.getElementById("contactEmail").value.trim(),
+            subject: document.getElementById("contactSubject").value.trim(),
+            message: document.getElementById("contactMessage").value.trim()
+        };
+
+        submitButton.disabled = true;
+        submitButton.textContent = "Sending...";
+        contactStatus.textContent = "";
+
+        try {
+            const response = await fetch("http://127.0.0.1:3000/contact", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(formData)
+            });
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error(result.message || "Submission failed.");
+            }
+
+            contactStatus.textContent = result.message;
+            contactStatus.style.color = "green";
+            contactForm.reset();
+
+        } catch (error) {
+            console.error("Contact form submission error:", error);
+
+            contactStatus.textContent =
+                error.message || "Could not send your message. Please try again.";
+
+            contactStatus.style.color = "red";
+
+        } finally {
+            submitButton.disabled = false;
+            submitButton.textContent = "Send Message";
+        }
+    });
+</script>
+
+</body>
+
+</html>

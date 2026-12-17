@@ -119,10 +119,6 @@
                     Flipkart
                 </button>
 
-                <button class="filter-btn" onclick="filterProducts('Croma', this)">
-                    Croma
-                </button>
-
             </div>
 
 
@@ -276,13 +272,12 @@
 
 
         // Search Amazon products
-        // Search Amazon products
         async function searchAmazonProducts(query) {
 
             try {
 
                 const response = await fetch(
-                    `http://localhost:3000/amazon-search?query=${encodeURIComponent(query)}`
+                    `http://127.0.0.1:3000/amazon-search?query=${encodeURIComponent(query)}`
                 );
 
                 const data = await response.json();
@@ -401,6 +396,16 @@
                     document.createElement("div");
 
                 card.className = "product-card";
+                card.style.cursor = "pointer";
+
+                card.addEventListener("click", function (event) {
+                    // Don't open details when a button inside the card is clicked
+                    if (event.target.closest("button")) {
+                        return;
+                    }
+
+                    openProductDetails(product);
+                });
 
                 // Product price
                 const price =
@@ -492,6 +497,46 @@
 
                 resultsContainer.appendChild(card);
             });
+        }
+
+
+        async function openProductDetails(product) {
+
+            try {
+
+                // Send the selected product to our backend
+                const response = await fetch("http://127.0.0.1:3000/resolve-product", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        source: product.source,
+                        sourceProductId: product.sourceProductId,
+                        name: product.name,
+                        price: product.price,
+                        image: product.image,
+                        productUrl: product.productUrl
+                    })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.message || "Could not open product.");
+                }
+
+                // Redirect using the MySQL product ID
+                window.location.href =
+                    `product-details.html?id=${data.productId}`;
+
+            } catch (error) {
+
+                console.error("Product details error:", error);
+
+                alert("Could not open product details. Please try again.");
+
+            }
         }
 
 

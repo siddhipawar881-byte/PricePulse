@@ -39,31 +39,10 @@
         <div class="menu-panel" id="menuPanel">
 
             <a href="home.html">Home</a>
-
             <a href="products.html">Products</a>
-
-            <div class="dropdown">
-
-                <button class="dropdown-btn" onclick="toggleCategories()">
-                    Categories ▾
-                </button>
-
-                <div class="category-menu" id="categoryMenu">
-
-                    <a href="#">Mobiles</a>
-                    <a href="#">Laptops</a>
-                    <a href="#">Headphones</a>
-                    <a href="#">Cameras</a>
-                    <a href="#">Smartwatches</a>
-                    <a href="#">Home Appliances</a>
-
-                </div>
-
-            </div>
-
-            <a href="#">Compare</a>
-            <a href="#">Watchlist</a>
-            <a href="#">Analytics</a>
+            <a href="watchlist.html">Watchlist</a>
+            <a href="analytics.html">Analytics</a>
+            <a href="about.html">About Us</a>
 
         </div>
 
@@ -214,32 +193,18 @@
 
                 <a href="home.html">Home</a>
                 <a href="products.html">Products</a>
-                <a href="#">Compare</a>
+                <a href="compare.html">Compare</a>
                 <a href="#">Watchlist</a>
 
             </div>
-
-
-            <div class="footer-links">
-
-                <h3>Categories</h3>
-
-                <a href="#">Mobiles</a>
-                <a href="#">Laptops</a>
-                <a href="#">Headphones</a>
-                <a href="#">Cameras</a>
-
-            </div>
-
-
             <div class="footer-links">
 
                 <h3>PricePulse</h3>
 
-                <a href="#">About Us</a>
-                <a href="#">How It Works</a>
-                <a href="#">Contact</a>
-                <a href="#">Privacy Policy</a>
+                <a href="about.html">About Us</a>
+                <a href="about.html">How It Works</a>
+                <a href="about.html">Contact</a>
+                <a href="about.html">Privacy Policy</a>
 
             </div>
 
@@ -270,103 +235,347 @@
         function toggleCategories() {
             document.getElementById("categoryMenu").classList.toggle("show");
         }
-
+        let currentProducts = [];
 
         // Fetch products from backend
-        function loadProducts(search = "", category = "") {
 
-            let url = "http://127.0.0.1:3000/products";
+        async function loadProducts(search = "", category = "") {
+            const productGrid = document.getElementById("productGrid");
 
-            let params = [];
+            productGrid.innerHTML = "<p>Loading products...</p>";
 
-            if (search.trim() !== "") {
-                params.push("search=" + encodeURIComponent(search));
-            }
+            try {
+                let products = [];
 
-            if (category.trim() !== "") {
-                params.push("category=" + encodeURIComponent(category));
-            }
+                if (search.trim() !== "") {
+                    // Search Amazon and Flipkart using existing backend routes
+                    const query = encodeURIComponent(search.trim());
 
-            if (params.length > 0) {
-                url += "?" + params.join("&");
-            }
+                    const [amazonResponse, flipkartResponse] = await Promise.all([
+                        fetch(`http://127.0.0.1:3000/amazon-search?query=${query}`),
+                        fetch(`http://127.0.0.1:3000/flipkart-search?query=${query}`)
+                    ]);
 
-            fetch(url)
-                .then(response => response.json())
-                .then(products => {
-
-                    console.log(products);
-
-                    // Get selected sorting option
-                    const sortValue = document.getElementById("sortProducts").value;
-
-                    // Sort products
-                    if (sortValue === "low") {
-
-                        products.sort((a, b) => {
-                            return Number(a.price) - Number(b.price);
-                        });
-
-                    } else if (sortValue === "high") {
-
-                        products.sort((a, b) => {
-                            return Number(b.price) - Number(a.price);
-                        });
-
-                    } else if (sortValue === "discount") {
-
-                        products.sort((a, b) => {
-                            return Number(b.discount) - Number(a.discount);
-                        });
-
+                    if (!amazonResponse.ok || !flipkartResponse.ok) {
+                        throw new Error("One or more product searches failed.");
                     }
 
-                    let productGrid = document.getElementById("productGrid");
+                    const [amazonData, flipkartData] = await Promise.all([
+                        amazonResponse.json(),
+                        flipkartResponse.json()
+                    ]);
 
-                    productGrid.innerHTML = "";
+                    const amazonProducts = amazonData.data?.results || [];
+                    const flipkartProducts = flipkartData.data?.results || [];
 
-                    products.forEach(product => {
+                    products = [...amazonProducts, ...flipkartProducts].map(product => ({
+                        ...product,
+                        image_url: product.image || product.image_url || "",
+                        seller: product.source || product.seller || "Unknown",
+                        description: product.description || "",
+                        discount: Number(product.discount) || 0
+                    }));
 
-                        let card = `
-                        <div class="product-card" onclick="viewProduct(${product.id})">
+                } else {
+                    // Keep existing MySQL product loading when search is empty
+                    let url = "http://127.0.0.1:3000/products";
+                    const params = [];
 
-                        <div class="product-image">
-                            <img src="${product.image_url}" alt="${product.name}">
-                        </div>
+                    if (category.trim() !== "") {
+                        params.push("category=" + encodeURIComponent(category));
+                    }
 
-                        <div class="product-info">
+                    if (params.length > 0) {
+                        url += "?" + params.join("&");
+                    }
 
-                            <h3>${product.name}</h3>
+                    const response = await fetch(url);
 
-                            <p class="product-description">
-                                ${product.description}
-                            </p>
+                    if (!response.ok) {
+                        throw new Error("Could not load database products.");
+                    }
 
-                            <p class="product-price">
-                                ₹${Number(product.price).toLocaleString("en-IN")}
-                            </p>
+                    products = await response.json();
+                }
+                currentProducts = search.trim() !== "" ? products : [];
+                // Apply sorting
+                const sortValue = document.getElementById("sortProducts").value;
 
-                            <p class="product-seller">
-                                Seller: ${product.seller}
-                            </p>
+                if (sortValue === "low") {
+                    products.sort((a, b) => {
+                        const priceA = Number(a.price);
+                        const priceB = Number(b.price);
 
-                            <span class="discount">
-                                ${product.discount}% OFF
-                            </span>
+                        if (!(priceA > 0)) return 1;
+                        if (!(priceB > 0)) return -1;
 
-                        </div>
-
-                    </div>
-                `;
-
-                        productGrid.innerHTML += card;
+                        return priceA - priceB;
                     });
+                } else if (sortValue === "high") {
+                    products.sort((a, b) => {
+                        const priceA = Number(a.price);
+                        const priceB = Number(b.price);
 
-                })
-                .catch(error => {
-                    console.log("Error fetching products:", error);
+                        if (!(priceA > 0)) return 1;
+                        if (!(priceB > 0)) return -1;
+
+                        return priceB - priceA;
+                    });
+                } else if (sortValue === "discount") {
+                    products.sort((a, b) => Number(b.discount) - Number(a.discount));
+                }
+
+                productGrid.innerHTML = "";
+
+                if (!products.length) {
+                    productGrid.innerHTML = "<p>No products found. Try another search.</p>";
+                    return;
+                }
+
+
+                products.forEach(product => {
+
+                    const isLiveProduct = Boolean(
+                        product.productUrl || product.sourceProductId
+                    );
+
+                    // LIVE AMAZON / FLIPKART PRODUCTS
+                    if (isLiveProduct) {
+
+                        const card = document.createElement("div");
+                        card.className = "product-card";
+                        card.style.cursor = "pointer";
+
+                        const price =
+                            product.price !== null && product.price !== undefined
+                                ? `₹${Number(product.price).toLocaleString("en-IN")}`
+                                : "Price unavailable";
+
+                        const rating =
+                            product.rating !== null && product.rating !== undefined
+                                ? `⭐ ${product.rating}`
+                                : "No rating";
+
+                        const ratingCount =
+                            product.ratingCount !== null &&
+                                product.ratingCount !== undefined
+                                ? `(${Number(product.ratingCount).toLocaleString("en-IN")})`
+                                : "";
+
+                        const stockStatus =
+                            product.inStock === true
+                                ? "In Stock"
+                                : "Currently unavailable";
+
+                        const stockClass =
+                            product.inStock === true
+                                ? "in-stock"
+                                : "out-of-stock";
+
+                        card.innerHTML = `
+
+            <div class="product-image-container">
+                <img
+                    src="${product.image || product.image_url || ""}"
+                    alt="${product.name || "Product"}"
+                    class="product-image"
+                >
+            </div>
+
+            <div class="product-retailer">
+                ${product.source || product.seller || "Unknown"}
+            </div>
+
+            <h2 class="product-name">
+                ${product.name || "Product name unavailable"}
+            </h2>
+
+            <div class="product-rating">
+                ${rating}
+                <span class="rating-count">${ratingCount}</span>
+            </div>
+
+            <div class="product-price">
+                ${price}
+            </div>
+
+            <div class="product-stock ${stockClass}">
+                ${stockStatus}
+            </div>
+
+            <div class="product-actions">
+
+            <button class="compare-product-btn">
+                Compare Prices
+            </button>
+
+            <button class="view-product-btn">
+                View Product
+            </button>
+
+            <button class="add-watchlist-btn">
+                ♡ Add to Watchlist
+            </button>
+
+        </div>
+        `;
+
+                        // Clicking the card opens internal product details
+                        card.addEventListener("click", function (event) {
+
+                            if (event.target.closest("button")) {
+                                return;
+                            }
+
+                            openProductDetails(product);
+
+                        });
+
+                        // Compare Prices button
+                        card.querySelector(".compare-product-btn")
+                            .addEventListener("click", function () {
+
+                                compareProduct(
+                                    product.sourceProductId,
+                                    product.source
+                                );
+
+                            });
+
+                        // View Product button
+                        const viewButton = card.querySelector(".view-product-btn");
+
+                        if (product.productUrl) {
+
+                            viewButton.addEventListener("click", function () {
+                                viewSellerProduct(product.productUrl);
+                            });
+
+                        } else {
+                            viewButton.disabled = true;
+                        }
+
+
+                        // Add to Watchlist button
+                        const watchlistButton = card.querySelector(".add-watchlist-btn");
+
+                        watchlistButton.addEventListener("click", async function () {
+
+                            watchlistButton.disabled = true;
+                            watchlistButton.textContent = "Adding...";
+
+                            try {
+
+                                const response = await fetch("http://127.0.0.1:3000/watchlist", {
+                                    method: "POST",
+
+                                    headers: {
+                                        "Content-Type": "application/json"
+                                    },
+
+                                    credentials: "include",
+
+                                    body: JSON.stringify({
+                                        name: product.name,
+                                        category: product.category || "Other",
+                                        description: product.description || "",
+                                        image_url: product.image || product.image_url || "",
+                                        seller: product.source || product.seller,
+                                        price: product.price,
+                                        discount: product.discount || 0,
+                                        source: product.source || product.seller,
+                                        sourceProductId: product.sourceProductId,
+                                        productUrl: product.productUrl
+                                    })
+                                });
+
+                                const data = await response.json();
+
+                                if (!response.ok) {
+                                    alert(data.message || "Could not add product.");
+                                    watchlistButton.textContent = "♡ Add to Watchlist";
+                                    return;
+                                }
+
+                                watchlistButton.textContent = "✓ Added to Watchlist";
+                                alert(data.message);
+
+                            } catch (error) {
+
+                                console.error("Watchlist error:", error);
+
+                                alert("Something went wrong. Please try again.");
+
+                                watchlistButton.textContent = "♡ Add to Watchlist";
+
+                            } finally {
+
+                                watchlistButton.disabled =
+                                    watchlistButton.textContent === "✓ Added to Watchlist";
+
+                            }
+
+                        });
+
+                        productGrid.appendChild(card);
+
+                        return;
+                    }
+
+                    // DEFAULT MYSQL PRODUCTS — KEEP EXISTING FUNCTIONALITY
+                    const price = Number(product.price);
+
+                    const safePrice = Number.isFinite(price) && price > 0
+                        ? `₹${price.toLocaleString("en-IN")}`
+                        : "Price unavailable";
+
+                    const image = product.image_url || product.image || "";
+                    const seller = product.seller || product.source || "Unknown";
+                    const name = product.name || "Unnamed product";
+                    const description = product.description || "";
+                    const discount = Number(product.discount) || 0;
+
+                    const card = `
+        <div class="product-card" onclick="viewProduct(${Number(product.id)})">
+
+            <div class="product-image">
+                <img src="${image}" alt="${name}"
+                     onerror="this.style.display='none'">
+            </div>
+
+            <div class="product-info">
+                <h3>${name}</h3>
+
+                <p class="product-description">${description}</p>
+
+                <p class="product-price">${safePrice}</p>
+
+                <p class="product-seller">Seller: ${seller}</p>
+
+                ${discount > 0
+                            ? `<span class="discount">${discount}% OFF</span>`
+                            : ""}
+
+                ${product.rating
+                            ? `<p>Rating: ${product.rating}</p>`
+                            : ""}
+            </div>
+
+        </div>
+    `;
+
+                    productGrid.insertAdjacentHTML("beforeend", card);
+
                 });
+
+
+            } catch (error) {
+                console.error("Error loading products:", error);
+                productGrid.innerHTML =
+                    "<p>Could not load products. Check the backend server and try again.</p>";
+            }
         }
+
 
         function searchProducts() {
 
@@ -423,8 +632,80 @@
         }
         // Load products when page opens
         loadProducts();
-    </script>
 
+        // Compare Amazon / Flipkart products
+        function compareProduct(productId, source) {
+
+            const product = currentProducts.find(item =>
+                String(item.sourceProductId) === String(productId) &&
+                String(item.source) === String(source)
+            );
+
+            if (!product) {
+                alert("Product not found for comparison.");
+                return;
+            }
+
+            sessionStorage.setItem(
+                "compareProduct",
+                JSON.stringify(product)
+            );
+
+            window.location.href = "search-compare.html";
+        }
+
+
+        // Open actual Amazon / Flipkart product
+        function viewSellerProduct(url) {
+
+            if (!url) return;
+
+            window.open(url, "_blank");
+        }
+
+
+        // Open internal product details page
+        async function openProductDetails(product) {
+
+            try {
+
+                const response = await fetch(
+                    "http://127.0.0.1:3000/resolve-product",
+                    {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify({
+                            source: product.source,
+                            sourceProductId: product.sourceProductId,
+                            name: product.name,
+                            price: product.price,
+                            image: product.image || product.image_url,
+                            productUrl: product.productUrl
+                        })
+                    }
+                );
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.message || "Could not open product.");
+                }
+
+                window.location.href =
+                    `product-details.html?id=${data.productId}`;
+
+            } catch (error) {
+
+                console.error("Product details error:", error);
+
+                alert("Could not open product details.");
+
+            }
+        }
+
+    </script>
 </body>
 
 </html>

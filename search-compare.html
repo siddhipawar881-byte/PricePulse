@@ -61,6 +61,26 @@
             Compare Prices Across Sellers
         </h2>
 
+        <div class="sort-container">
+
+            <label for="priceSort">
+                Sort by:
+            </label>
+
+            <select id="priceSort" onchange="sortComparisonProducts()">
+
+                <option value="asc">
+                    Price: Low to High
+                </option>
+
+                <option value="desc">
+                    Price: High to Low
+                </option>
+
+            </select>
+
+        </div>
+
         <div id="comparisonResults" class="seller-prices">
 
             <p>
@@ -74,7 +94,202 @@
 
 
     <script>
+        let matchingProducts = [];
+        function normalizeProductName(name) {
 
+            return name
+                .toLowerCase()
+                .replace(/[^a-z0-9\s]/g, "")
+                .replace(/\s+/g, " ")
+                .trim();
+        }
+
+
+        function isMatchingProduct(selectedProduct, product) {
+            const selectedName = normalizeProductName(selectedProduct.name || "");
+            const productName = normalizeProductName(product.name || "");
+
+            if (!selectedName || !productName) {
+                return false;
+            }
+
+            // Reject conflicting storage capacities, such as 256GB vs 512GB.
+            const storagePattern = /\b(\d+)\s*(gb|tb)\b/g;
+
+            const getStorage = name =>
+                [...name.matchAll(storagePattern)]
+                    .map(match => `${match[1]}${match[2]}`)
+                    .sort();
+
+            const selectedStorage = getStorage(selectedName);
+            const productStorage = getStorage(productName);
+
+            if (
+                selectedStorage.length > 0 &&
+                productStorage.length > 0 &&
+                selectedStorage.join(",") !== productStorage.join(",")
+            ) {
+                return false;
+            }
+
+            // Reject conflicting RAM sizes, such as 8GB RAM vs 12GB RAM,
+            // when the product names explicitly identify RAM.
+            const ramPattern = /\b(\d+)\s*gb\s*ram\b/g;
+
+            const getRam = name =>
+                [...name.matchAll(ramPattern)]
+                    .map(match => match[1])
+                    .sort();
+
+            const selectedRam = getRam(selectedName);
+            const productRam = getRam(productName);
+
+            if (
+                selectedRam.length > 0 &&
+                productRam.length > 0 &&
+                selectedRam.join(",") !== productRam.join(",")
+            ) {
+                return false;
+            }
+
+            // Compare the remaining product-name words.
+            const selectedWords = selectedName
+                .split(" ")
+                .filter(word => word.length > 2);
+
+            const productWords = new Set(
+                productName.split(" ").filter(word => word.length > 2)
+            );
+
+            if (selectedWords.length === 0) {
+                return false;
+            }
+
+            const matchCount = selectedWords.filter(
+                word => productWords.has(word)
+            ).length;
+
+            return matchCount / selectedWords.length >= 0.5;
+        }
+
+
+        function sortComparisonProducts() {
+
+            const sortOrder =
+                document.getElementById("priceSort").value;
+
+            matchingProducts.sort((a, b) => {
+
+                const priceA = Number(a.price);
+                const priceB = Number(b.price);
+
+                const validA =
+                    Number.isFinite(priceA) && priceA > 0;
+
+                const validB =
+                    Number.isFinite(priceB) && priceB > 0;
+
+                // Keep unavailable prices at the bottom
+                if (!validA && !validB) return 0;
+                if (!validA) return 1;
+                if (!validB) return -1;
+
+                if (sortOrder === "asc") {
+                    return priceA - priceB;
+                }
+
+                return priceB - priceA;
+            });
+
+            displayComparisonProducts();
+        }
+
+        function displayComparisonProducts() {
+
+            const comparisonResults =
+                document.getElementById("comparisonResults");
+
+            comparisonResults.innerHTML = "";
+
+            const validProducts = matchingProducts.filter(product => {
+
+                const price = Number(product.price);
+
+                return Number.isFinite(price) && price > 0;
+            });
+
+            const bestPriceProduct =
+                validProducts.length > 0
+                    ? validProducts.reduce((lowest, current) =>
+                        Number(current.price) < Number(lowest.price)
+                            ? current
+                            : lowest
+                    )
+                    : null;
+
+            matchingProducts.forEach(product => {
+
+                const productPrice = Number(product.price);
+
+                const isBestPrice =
+                    product === bestPriceProduct;
+
+                const card = `
+
+            <div class="seller-card">
+
+                <div>
+
+                    <h3>
+                        ${product.source}
+                    </h3>
+
+                    <p>
+                        ${product.name}
+                    </p>
+
+                </div>
+
+
+                <div>
+
+                    <p class="seller-price">
+
+                        ${Number.isFinite(productPrice) && productPrice > 0
+                        ? `₹${productPrice.toLocaleString("en-IN")}`
+                        : "Price unavailable"
+                    }
+
+                    </p>
+
+
+                    ${isBestPrice
+                        ? `
+                        <span class="best-price-badge">
+                            🏆 Best Price
+                        </span>
+                    `
+                        : ""
+                    }
+
+
+                    <a
+                        href="${product.productUrl}"
+                        target="_blank"
+                        class="buy-now-button"
+                    >
+                        View Product →
+                    </a>
+
+                </div>
+
+            </div>
+
+        `;
+
+                comparisonResults.innerHTML += card;
+            });
+        }
         async function loadComparison() {
 
             // =====================================================
@@ -248,13 +463,21 @@
 
                     ];
 
-                    allProducts.sort((a, b) => {
+                    matchingProducts = allProducts.filter(
+                        item => isMatchingProduct(product, item)
+                    );
+
+                    matchingProducts.sort((a, b) => {
 
                         const priceA = Number(a.price);
                         const priceB = Number(b.price);
 
-                        if (priceA <= 0) return 1;
-                        if (priceB <= 0) return -1;
+                        const validA = Number.isFinite(priceA) && priceA > 0;
+                        const validB = Number.isFinite(priceB) && priceB > 0;
+
+                        if (!validA && !validB) return 0;
+                        if (!validA) return 1;
+                        if (!validB) return -1;
 
                         return priceA - priceB;
                     });
@@ -283,54 +506,7 @@
                     comparisonResults.innerHTML = "";
 
 
-                    allProducts.forEach((product, index) => {
-                        const card = `
-
-                    <div class="seller-card ${index === 0 ? "best-price" : ""}">
-
-                        <div>
-
-                            <h3>
-                                ${product.source}
-                            </h3>
-
-                            <p>
-                                ${product.name}
-                            </p>
-
-                        </div>
-
-
-                        <div>
-
-                            <p class="seller-price">
-                                ₹${Number(product.price).toLocaleString("en-IN")}
-                            </p>
-
-                            ${index === 0 ? `
-                                <span class="best-price-badge">
-                                    🏆 Best Price
-                                </span>
-                            ` : ""}
-
-                            <a
-                                href="${product.productUrl}"
-                                target="_blank"
-                                class="buy-now-button"
-                            >
-                                View Product →
-                            </a>
-
-                        </div>
-
-                    </div>
-
-                `;
-
-
-                        comparisonResults.innerHTML += card;
-
-                    });
+                    displayComparisonProducts();
 
 
                 } catch (error) {
