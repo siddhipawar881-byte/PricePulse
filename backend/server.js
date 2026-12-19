@@ -4,6 +4,7 @@ const cors = require("cors");
 const mysql = require("mysql2");
 const bcrypt = require("bcrypt");
 const session = require("express-session");
+const MySQLStore = require("express-mysql-session")(session);
 
 function normalizeAmazonProduct(product) {
 
@@ -50,27 +51,55 @@ function isLoggedIn(req, res, next) {
 
 const app = express();
 
+const allowedOrigins = [
+    "http://127.0.0.1:5500",
+    process.env.FRONTEND_URL
+].filter(Boolean);
+
 app.use(cors({
-    origin: "http://127.0.0.1:5500",
+    origin: function (origin, callback) {
+        if (!origin || allowedOrigins.includes(origin)) {
+            callback(null, true);
+        } else {
+            callback(new Error("Not allowed by CORS"));
+        }
+    },
     credentials: true
 }));
 
+if (process.env.NODE_ENV === "production") {
+    app.set("trust proxy", 1);
+}
+
+const sessionStore = new MySQLStore({
+    host: process.env.DB_HOST || "localhost",
+    port: Number(process.env.DB_PORT || 3306),
+    user: process.env.DB_USER || "root",
+    password: process.env.DB_PASSWORD,
+    database: process.env.DB_NAME || "PricePulse",
+    clearExpired: true
+});
+
 app.use(session({
     secret: process.env.SESSION_SECRET,
+    store: sessionStore,
     resave: false,
     saveUninitialized: false,
     cookie: {
-        maxAge: 1000 * 60 * 60
+        maxAge: 1000 * 60 * 60,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: process.env.NODE_ENV === "production" ? "none" : "lax"
     }
 }));
 
 app.use(express.json());
 
 const db = mysql.createConnection({
-    host: "localhost",
-    user: "root",
+    host: process.env.DB_HOST || "localhost",
+    user: process.env.DB_USER || "root",
     password: process.env.DB_PASSWORD,
-    database: "PricePulse"
+    database: process.env.DB_NAME || "PricePulse",
+    port: process.env.DB_PORT || 3306
 });
 
 db.connect((err) => {
@@ -1853,6 +1882,8 @@ app.post("/contact", async (req, res) => {
 });
 
 
-app.listen(3000, () => {
-    console.log("Server running on http://localhost:3000");
+const PORT = process.env.PORT || 3000;
+
+app.listen(PORT, () => {
+    console.log(`PricePulse Backend is running on port ${PORT}`);
 });
