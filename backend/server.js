@@ -2,6 +2,8 @@ require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
 const mysql = require("mysql2");
+const mysqlPromise = require("mysql2/promise");
+const fs = require("fs");
 const bcrypt = require("bcrypt");
 const session = require("express-session");
 const MySQLStore = require("express-mysql-session")(session);
@@ -71,14 +73,20 @@ if (process.env.NODE_ENV === "production") {
     app.set("trust proxy", 1);
 }
 
-const sessionStore = new MySQLStore({
+const sessionPool = mysqlPromise.createPool({
     host: process.env.DB_HOST || "localhost",
     port: Number(process.env.DB_PORT || 3306),
     user: process.env.DB_USER || "root",
     password: process.env.DB_PASSWORD,
     database: process.env.DB_NAME || "PricePulse",
-    clearExpired: true
+
+    ssl: process.env.DB_SSL === "true" ? {
+        minVersion: "TLSv1.2",
+        ca: fs.readFileSync(process.env.DB_SSL_CA)
+    } : undefined
 });
+
+const sessionStore = new MySQLStore({}, sessionPool);
 
 app.use(session({
     secret: process.env.SESSION_SECRET,
@@ -99,7 +107,12 @@ const db = mysql.createConnection({
     user: process.env.DB_USER || "root",
     password: process.env.DB_PASSWORD,
     database: process.env.DB_NAME || "PricePulse",
-    port: process.env.DB_PORT || 3306
+    port: Number(process.env.DB_PORT || 3306),
+
+    ssl: process.env.DB_SSL === "true" ? {
+        minVersion: "TLSv1.2",
+        ca: fs.readFileSync(process.env.DB_SSL_CA)
+    } : undefined
 });
 
 db.connect((err) => {
