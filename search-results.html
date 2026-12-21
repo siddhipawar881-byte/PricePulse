@@ -277,7 +277,7 @@
             try {
 
                 const response = await fetch(
-                    `http://127.0.0.1:3000/amazon-search?query=${encodeURIComponent(query)}`
+                    `https://pricepulse-2ppy.onrender.com/amazon-search?query=${encodeURIComponent(query)}`
                 );
 
                 const data = await response.json();
@@ -311,7 +311,7 @@
 
             try {
                 const response = await fetch(
-                    `http://localhost:3000/flipkart-search?query=${encodeURIComponent(query)}`
+                    `https://pricepulse-2ppy.onrender.com/flipkart-search?query=${encodeURIComponent(query)}`
                 );
 
                 const data = await response.json();
@@ -505,7 +505,7 @@
             try {
 
                 // Send the selected product to our backend
-                const response = await fetch("http://127.0.0.1:3000/resolve-product", {
+                const response = await fetch("https://pricepulse-2ppy.onrender.com/resolve-product", {
                     method: "POST",
                     headers: {
                         "Content-Type": "application/json"

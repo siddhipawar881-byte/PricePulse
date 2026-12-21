@@ -125,7 +125,7 @@
         }
 
         // Fetch the selected product
-        fetch("http://127.0.0.1:3000/products/" + productId)
+        fetch("https://pricepulse-2ppy.onrender.com/products/" + productId)
 
             .then(response => {
 
@@ -185,7 +185,7 @@
         const historyMessage = document.getElementById("priceHistoryMessage");
         const chartCanvas = document.getElementById("priceHistoryChart");
 
-        fetch(`http://127.0.0.1:3000/products/${productId}/price-history`)
+        fetch(`https://pricepulse-2ppy.onrender.com/products/${productId}/price-history`)
             .then(response => {
                 if (!response.ok) {
                     throw new Error("Could not fetch price history.");
@@ -400,7 +400,7 @@
             });
         function loadBuyWaitInsight() {
 
-            fetch(`http://127.0.0.1:3000/products/${productId}/buy-wait`)
+            fetch(`https://pricepulse-2ppy.onrender.com/products/${productId}/buy-wait`)
 
                 .then(response => {
 

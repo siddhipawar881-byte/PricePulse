@@ -176,7 +176,7 @@
 
     <script>
 
-        fetch("http://127.0.0.1:3000/analytics/overview")
+        fetch("https://pricepulse-2ppy.onrender.com/analytics/overview")
             .then(response => response.json())
             .then(data => {
 
@@ -199,7 +199,7 @@
 
             });
 
-        fetch("http://127.0.0.1:3000/analytics/categories")
+        fetch("https://pricepulse-2ppy.onrender.com/analytics/categories")
             .then(response => response.json())
             .then(data => {
 
@@ -238,7 +238,7 @@
 
             });
 
-        fetch("http://127.0.0.1:3000/analytics/deals")
+        fetch("https://pricepulse-2ppy.onrender.com/analytics/deals")
             .then(response => response.json())
             .then(data => {
 
@@ -285,7 +285,7 @@
 
             });
 
-        fetch("http://127.0.0.1:3000/analytics/products")
+        fetch("https://pricepulse-2ppy.onrender.com/analytics/products")
             .then(response => response.json())
             .then(data => {
 
@@ -377,7 +377,7 @@
 <script>
 async function checkLoginStatus() {
     try {
-        const response = await fetch("http://127.0.0.1:3000/check-session", {
+        const response = await fetch("https://pricepulse-2ppy.onrender.com/check-session", {
             credentials: "include"
         });
 
@@ -388,7 +388,7 @@ async function checkLoginStatus() {
             authButton.textContent = "Logout";
 
             authButton.onclick = async function () {
-                await fetch("http://127.0.0.1:3000/logout", {
+                await fetch("https://pricepulse-2ppy.onrender.com/logout", {
                     method: "POST",
                     credentials: "include"
                 });

@@ -43,7 +43,7 @@
 
                 // Step 1: Check if this product already exists in PricePulse
                 const findResponse = await fetch(
-                    `http://127.0.0.1:3000/products/find?name=${encodeURIComponent(product.name)}`
+                    `https://pricepulse-2ppy.onrender.com/products/find?name=${encodeURIComponent(product.name)}`
                 );
 
                 const findData = await findResponse.json();
@@ -59,7 +59,7 @@
 
                     // Step 3: If product doesn't exist, create it
                     const createResponse = await fetch(
-                        "http://127.0.0.1:3000/products",
+                        "https://pricepulse-2ppy.onrender.com/products",
                         {
                             method: "POST",
                             headers: {
@@ -86,7 +86,7 @@
 
                 // Step 4: Check whether this Amazon source is already saved
                 const sourceResponse = await fetch(
-                    `http://127.0.0.1:3000/product-sources/Amazon/${encodeURIComponent(product.sourceProductId)}`
+                    `https://pricepulse-2ppy.onrender.com/product-sources/Amazon/${encodeURIComponent(product.sourceProductId)}`
                 );
 
                 const sourceData = await sourceResponse.json();
@@ -95,7 +95,7 @@
                 if (!sourceData.exists) {
 
                     const saveSourceResponse = await fetch(
-                        "http://127.0.0.1:3000/product-sources",
+                        "https://pricepulse-2ppy.onrender.com/product-sources",
                         {
                             method: "POST",
                             headers: {
@@ -133,7 +133,7 @@
         async function saveProductPrice(productId, offer, productUrl) {
 
             const response = await fetch(
-                "http://127.0.0.1:3000/product-prices",
+                "https://pricepulse-2ppy.onrender.com/product-prices",
                 {
                     method: "POST",
                     headers: {
@@ -178,7 +178,7 @@
             try {
 
                 const response = await fetch(
-                    `http://127.0.0.1:3000/amazon-offers?asin=${sourceProductId}`
+                    `https://pricepulse-2ppy.onrender.com/amazon-offers?asin=${sourceProductId}`
                 );
 
                 if (!response.ok) {
@@ -288,7 +288,7 @@
         }
 
         function logout() {
-            fetch("http://127.0.0.1:3000/logout", {
+            fetch("https://pricepulse-2ppy.onrender.com/logout", {
                 method: "POST",
                 credentials: "include"
             })
@@ -309,7 +309,7 @@
         }
 
         function handleAuth() {
-            fetch("http://127.0.0.1:3000/check-session", {
+            fetch("https://pricepulse-2ppy.onrender.com/check-session", {
                 credentials: "include"
             })
                 .then(response => response.json())
@@ -329,7 +329,7 @@
         }
 
         function updateAuthButton() {
-            fetch("http://127.0.0.1:3000/check-session", {
+            fetch("https://pricepulse-2ppy.onrender.com/check-session", {
                 credentials: "include"
             })
                 .then(response => response.json())

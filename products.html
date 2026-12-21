@@ -252,8 +252,8 @@
                     const query = encodeURIComponent(search.trim());
 
                     const [amazonResponse, flipkartResponse] = await Promise.all([
-                        fetch(`http://127.0.0.1:3000/amazon-search?query=${query}`),
-                        fetch(`http://127.0.0.1:3000/flipkart-search?query=${query}`)
+                        fetch(`https://pricepulse-2ppy.onrender.com/amazon-search?query=${query}`),
+                        fetch(`https://pricepulse-2ppy.onrender.com/flipkart-search?query=${query}`)
                     ]);
 
                     if (!amazonResponse.ok || !flipkartResponse.ok) {
@@ -278,7 +278,7 @@
 
                 } else {
                     // Keep existing MySQL product loading when search is empty
-                    let url = "http://127.0.0.1:3000/products";
+                    let url = "https://pricepulse-2ppy.onrender.com/products";
                     const params = [];
 
                     if (category.trim() !== "") {
@@ -466,7 +466,7 @@
 
                             try {
 
-                                const response = await fetch("http://127.0.0.1:3000/watchlist", {
+                                const response = await fetch("https://pricepulse-2ppy.onrender.com/watchlist", {
                                     method: "POST",
 
                                     headers: {
@@ -670,7 +670,7 @@
             try {
 
                 const response = await fetch(
-                    "http://127.0.0.1:3000/resolve-product",
+                    "https://pricepulse-2ppy.onrender.com/resolve-product",
                     {
                         method: "POST",
                         headers: {
