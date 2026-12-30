@@ -102,7 +102,8 @@ app.use(session({
 
 app.use(express.json());
 
-const db = mysql.createConnection({
+
+const db = mysql.createPool({
     host: process.env.DB_HOST || "localhost",
     user: process.env.DB_USER || "root",
     password: process.env.DB_PASSWORD,
@@ -112,16 +113,28 @@ const db = mysql.createConnection({
     ssl: process.env.DB_SSL === "true" ? {
         minVersion: "TLSv1.2",
         ca: fs.readFileSync(process.env.DB_SSL_CA)
-    } : undefined
+    } : undefined,
+
+    waitForConnections: true,
+    connectionLimit: 10,
+    queueLimit: 0,
+
+    enableKeepAlive: true,
+    keepAliveInitialDelay: 0
 });
 
-db.connect((err) => {
+// Test database connection
+db.getConnection((err, connection) => {
     if (err) {
-        console.log("MySQL connection failed:", err);
-    } else {
-        console.log("MySQL connected successfully!");
+        console.error("MySQL connection failed:", err);
+        return;
     }
+
+    console.log("MySQL connection pool is ready!");
+
+    connection.release();
 });
+
 
 app.get("/", (req, res) => {
     res.send("PricePulse Backend is Running!");
@@ -1354,6 +1367,10 @@ app.get("/amazon-search", async (req, res) => {
 
         const data = await response.json();
 
+        console.log("AMAZON RAW PRODUCT:");
+        console.log(
+            JSON.stringify(data.data.results?.[0], null, 2)
+        );
         if (
             data.data &&
             data.data.results &&
@@ -1378,6 +1395,7 @@ app.get("/amazon-search", async (req, res) => {
     }
 
 });
+
 
 // Flipkart Search API
 app.get("/flipkart-search", async (req, res) => {
@@ -1407,6 +1425,10 @@ app.get("/flipkart-search", async (req, res) => {
 
         const data = await response.json();
 
+        console.log("FLIPKART RAW PRODUCT:");
+        console.log(
+            JSON.stringify(data.data.results?.[0], null, 2)
+        );
         if (
             data.data &&
             data.data.results &&
@@ -1872,12 +1894,28 @@ app.post("/contact", async (req, res) => {
             VALUES (?, ?, ?, ?)
         `;
 
-        await db.execute(sql, [
+        db.execute(sql, [
             name.trim(),
             email.trim(),
             subject.trim(),
             message.trim()
-        ]);
+        ], (err) => {
+
+            if (err) {
+                console.error("Contact form error:", err);
+
+                return res.status(500).json({
+                    success: false,
+                    message: "Could not submit your message. Please try again."
+                });
+            }
+
+            return res.status(201).json({
+                success: true,
+                message: "Your message has been saved successfully."
+            });
+
+        });
 
         return res.status(201).json({
             success: true,

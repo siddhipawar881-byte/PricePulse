@@ -1002,3 +1002,231 @@ body {
     background: #5148e5;
     transform: translateY(-1px);
 }
+
+
+/* =========================================
+   ADDITIONAL RESPONSIVE DESIGN
+   SEARCH RESULTS PAGE
+   ========================================= */
+
+/* ---------- Small Desktop / Laptop ---------- */
+
+@media (max-width: 1024px) {
+
+    .search-results-section {
+        width: 90%;
+    }
+
+    .search-results-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 20px;
+    }
+
+    .footer-container {
+        gap: 30px;
+    }
+}
+
+
+/* ---------- Tablet ---------- */
+
+@media (max-width: 768px) {
+
+    .navbar {
+        height: 68px;
+        padding: 0 4%;
+    }
+
+    .search-results-section {
+        width: 92%;
+        padding: 45px 0 55px;
+    }
+
+    .search-results-heading h1 {
+        font-size: 30px;
+    }
+
+    .search-box {
+        max-width: 100%;
+    }
+
+    .retailer-filters {
+        gap: 10px;
+        margin: 25px 0;
+    }
+
+    .filter-btn {
+        padding: 9px 17px;
+        font-size: 14px;
+    }
+
+    .product-image-container {
+        height: 190px;
+    }
+
+    .product-card {
+        padding: 15px;
+    }
+
+    .footer {
+        padding-left: 5%;
+        padding-right: 5%;
+    }
+}
+
+
+/* ---------- Mobile ---------- */
+
+@media (max-width: 600px) {
+
+    .navbar {
+        height: 65px;
+    }
+
+    .logo {
+        font-size: 21px;
+    }
+
+    .menu-btn {
+        width: 38px;
+        height: 38px;
+    }
+
+    .login-btn {
+        padding: 9px 14px;
+        font-size: 13px;
+    }
+
+    .search-results-section {
+        width: 92%;
+        padding: 35px 0 45px;
+    }
+
+    .search-results-heading {
+        margin-bottom: 25px;
+    }
+
+    .search-results-heading h1 {
+        font-size: 26px;
+    }
+
+    .section-tag {
+        font-size: 11px;
+        letter-spacing: 1.5px;
+    }
+
+    .search-box {
+        padding: 4px;
+    }
+
+    .search-box input {
+        padding: 11px 9px;
+        font-size: 13px;
+    }
+
+    .search-box button {
+        padding: 0 13px;
+        font-size: 13px;
+    }
+
+    .retailer-filters {
+        gap: 8px;
+    }
+
+    .filter-btn,
+    .retailer-filter {
+        padding: 8px 13px;
+        font-size: 12px;
+    }
+
+    .search-results-grid {
+        grid-template-columns: 1fr;
+        gap: 18px;
+    }
+
+    .product-card {
+        padding: 15px;
+    }
+
+    .product-image-container {
+        height: 180px;
+    }
+
+    .product-card img {
+        height: 175px;
+    }
+
+    .product-name {
+        font-size: 16px;
+    }
+
+    .product-price {
+        font-size: 20px;
+    }
+
+    .product-actions {
+        gap: 8px;
+    }
+
+    .compare-product-btn,
+    .view-product-btn {
+        padding: 10px;
+        font-size: 13px;
+    }
+
+    .footer-container {
+        grid-template-columns: 1fr;
+        gap: 25px;
+    }
+}
+
+
+/* ---------- Very Small Mobile ---------- */
+
+@media (max-width: 380px) {
+
+    .navbar {
+        padding: 0 3%;
+    }
+
+    .logo {
+        font-size: 19px;
+    }
+
+    .nav-right {
+        gap: 7px;
+    }
+
+    .menu-btn {
+        width: 35px;
+        height: 35px;
+    }
+
+    .login-btn {
+        padding: 8px 11px;
+        font-size: 12px;
+    }
+
+    .search-results-heading h1 {
+        font-size: 23px;
+    }
+
+    .search-box input {
+        font-size: 12px;
+        padding: 10px 7px;
+    }
+
+    .search-box button {
+        padding: 0 10px;
+        font-size: 12px;
+    }
+
+    .product-card {
+        padding: 12px;
+    }
+
+    .footer {
+        padding-left: 6%;
+        padding-right: 6%;
+    }
+}

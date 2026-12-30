@@ -188,3 +188,112 @@ body {
 
 }
 
+
+/* =========================================
+   ADDITIONAL RESPONSIVE DESIGN
+   SIGNUP PAGE
+   ========================================= */
+
+/* ---------- Tablet ---------- */
+@media (max-width: 768px) {
+    .signup-container {
+        padding: 25px;
+    }
+
+    .signup-card {
+        max-width: 400px;
+        padding: 35px;
+    }
+
+    .logo {
+        font-size: 26px;
+    }
+
+    .signup-card h1 {
+        font-size: 25px;
+    }
+}
+
+/* ---------- Mobile ---------- */
+@media (max-width: 500px) {
+    .signup-container {
+        width: 100%;
+        min-height: 100vh;
+        padding: 20px 16px;
+    }
+
+    .signup-card {
+        width: 100%;
+        max-width: 100%;
+        padding: 30px 22px;
+        border-radius: 14px;
+    }
+
+    .logo {
+        font-size: 24px;
+        margin-bottom: 22px;
+    }
+
+    .signup-card h1 {
+        font-size: 24px;
+    }
+
+    .signup-description {
+        font-size: 13px;
+        line-height: 1.5;
+        margin-bottom: 22px;
+    }
+
+    .input-group {
+        margin-bottom: 16px;
+    }
+
+    .input-group input {
+        padding: 12px;
+        font-size: 14px;
+    }
+
+    .signup-submit {
+        padding: 12px;
+    }
+
+    .login-text {
+        font-size: 13px;
+        line-height: 1.6;
+    }
+}
+
+/* ---------- Very Small Mobile ---------- */
+@media (max-width: 380px) {
+    .signup-container {
+        padding: 15px 12px;
+    }
+
+    .signup-card {
+        padding: 25px 17px;
+    }
+
+    .logo {
+        font-size: 22px;
+    }
+
+    .signup-card h1 {
+        font-size: 22px;
+    }
+
+    .signup-description {
+        font-size: 12px;
+    }
+
+    .input-group label {
+        font-size: 13px;
+    }
+
+    .input-group input {
+        padding: 11px;
+    }
+
+    .login-text {
+        font-size: 12px;
+    }
+}
