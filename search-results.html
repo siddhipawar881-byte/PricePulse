@@ -339,38 +339,239 @@
             }
         }
 
+        function normalizeSearchText(text) {
+            return String(text || "")
+                .toLowerCase()
+                .replace(/[^a-z0-9\s]/g, " ")
+                .replace(/\s+/g, " ")
+                .trim();
+        }
+
+
+        // Avoid showing accessories when the user searches
+        // for the main product.
+
+        function isAccessoryProduct(product, query) {
+
+            const accessoryWords = [
+                "case", "cover", "screen protector",
+                "tempered glass", "screen guard",
+                "charger", "charging cable", "usb cable",
+                "adapter", "phone holder", "mobile skin",
+                "laptop bag", "laptop sleeve", "keyboard cover",
+                "mouse pad", "watch strap", "replacement strap",
+                "shoe laces", "shoe cleaner", "shoe polish",
+                "printer cartridge", "printer ink",
+                "vacuum filter", "replacement filter",
+                "remote control", "spare part", "replacement part",
+                "protective pouch", "carrying case"
+            ];
+
+            const searchText = normalizeSearchText(query);
+            const productName = normalizeSearchText(product.name);
+
+            // Allow accessories when the user searches for one.
+            const searchingForAccessory = accessoryWords.some(word =>
+                searchText.includes(normalizeSearchText(word))
+            );
+
+            if (searchingForAccessory) {
+                return false;
+            }
+
+            return accessoryWords.some(word =>
+                productName.includes(normalizeSearchText(word))
+            );
+        }
+
+
+        // Classify products into exact family matches and related models.
+        function classifyProducts(products, query) {
+
+            const searchQuery = normalizeSearchText(query);
+            const queryWords = searchQuery.split(" ");
+
+            const brandWord = queryWords[0];
+            const familyWords = queryWords.slice(1);
+
+            const exactMatches = [];
+            const similarProducts = [];
+
+            products.forEach(product => {
+
+                const productName =
+                    normalizeSearchText(product.name);
+
+                if (isAccessoryProduct(product, query)) {
+                    return;
+                }
+
+                // Full searched phrase must appear in the title.
+                if (productName.includes(searchQuery)) {
+                    exactMatches.push(product);
+                    return;
+                }
+
+                // Related models must share the brand and
+                // at least one additional family/model word.
+                const hasBrand =
+                    productName.split(" ").includes(brandWord);
+
+                const hasFamilyWord =
+                    familyWords.some(word =>
+                        productName.split(" ").includes(word)
+                    );
+
+                if (hasBrand && hasFamilyWord) {
+                    similarProducts.push(product);
+                }
+
+            });
+
+            return {
+                exactMatches,
+                similarProducts
+            };
+        }
+
         // Search Amazon + Flipkart
+
+
         async function searchAllProducts(query) {
 
             const resultsContainer =
                 document.getElementById("searchResults");
 
             resultsContainer.innerHTML =
-                "<p>Searching Amazon and Flipkart...</p>";
+                "<p>Searching Flipkart and Amazon...</p>";
 
             try {
 
+                // Fetch both marketplace results
                 const [amazonProducts, flipkartProducts] =
                     await Promise.all([
                         searchAmazonProducts(query),
                         searchFlipkartProducts(query)
                     ]);
 
+                // Classify each marketplace separately
+                const flipkartResults =
+                    classifyProducts(flipkartProducts, query);
+
+                const amazonResults =
+                    classifyProducts(amazonProducts, query);
+
+                // All Results: Flipkart first, then Amazon
                 const allProducts = [
-                    ...amazonProducts,
-                    ...flipkartProducts
+                    ...flipkartResults.exactMatches,
+                    ...flipkartResults.similarProducts,
+                    ...amazonResults.exactMatches,
+                    ...amazonResults.similarProducts
                 ];
+
                 currentProducts = allProducts;
 
-                if (allProducts.length === 0) {
+                resultsContainer.innerHTML = "";
 
-                    resultsContainer.innerHTML =
-                        "<p>No products found.</p>";
+                // Create a product grid
+                function createProductGrid(products, container) {
 
-                    return;
+                    const grid = document.createElement("div");
+
+                    grid.style.display = "grid";
+                    grid.style.gridTemplateColumns =
+                        "repeat(auto-fit, minmax(250px, 1fr))";
+                    grid.style.gap = "20px";
+
+                    container.appendChild(grid);
+
+                    if (products.length > 0) {
+                        displayProducts(products, grid);
+                    }
+
                 }
 
-                displayProducts(allProducts);
+                // Create the All Results section
+                function addAllResults() {
+
+                    const section = document.createElement("section");
+
+                    section.className = "marketplace-section";
+
+                    const heading = document.createElement("h2");
+                    heading.textContent = "All Results";
+
+                    section.appendChild(heading);
+
+                    if (allProducts.length === 0) {
+                        section.innerHTML +=
+                            "<p>No products found. Try another search.</p>";
+                    } else {
+                        createProductGrid(allProducts, section);
+                    }
+
+                    resultsContainer.appendChild(section);
+                }
+
+                // Create separate marketplace sections
+                function addMarketplaceSection(title, results) {
+
+                    const section = document.createElement("section");
+
+                    section.className = "marketplace-section";
+
+                    const heading = document.createElement("h2");
+                    heading.textContent = title;
+
+                    section.appendChild(heading);
+
+                    // Exact matching products
+                    const exactHeading = document.createElement("h3");
+                    exactHeading.textContent = "Exact Matching Products";
+
+                    section.appendChild(exactHeading);
+
+                    if (results.exactMatches.length > 0) {
+
+                        createProductGrid(
+                            results.exactMatches,
+                            section
+                        );
+
+                    } else {
+                        exactHeading.remove();
+                    }
+
+                    // Other relevant products
+                    // Other relevant products
+                    if (results.similarProducts.length > 0) {
+
+                        const similarHeading = document.createElement("h3");
+                        similarHeading.textContent = "Other Relevant Products";
+
+                        section.appendChild(similarHeading);
+
+                        createProductGrid(
+                            results.similarProducts,
+                            section
+                        );
+                    }
+
+                    resultsContainer.appendChild(section);
+                }
+
+                // Required display order
+                addAllResults();
+
+                addMarketplaceSection(
+                    "Flipkart Results",
+                    flipkartResults
+                );
+
+                addMarketplaceSection(
+                    "Amazon Results",
+                    amazonResults
+                );
 
             } catch (error) {
 
@@ -378,15 +579,15 @@
 
                 resultsContainer.innerHTML =
                     "<p>Could not search products right now.</p>";
+
             }
         }
 
         // Display products
-        // Display products
-        function displayProducts(products) {
-
-            const resultsContainer =
-                document.getElementById("searchResults");
+        function displayProducts(
+            products,
+            resultsContainer = document.getElementById("searchResults")
+        ) {
 
             resultsContainer.innerHTML = "";
 

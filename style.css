@@ -1119,3 +1119,311 @@
     background: #ffffff;
     color: #333;
 }
+
+
+.explore-products {
+    margin-top: 30px;
+}
+
+.explore-products h3 {
+    font-size: 22px;
+    margin-bottom: 10px;
+}
+
+.explore-products p {
+    margin-bottom: 22px;
+}
+
+.explore-button {
+    display: inline-block;
+    padding: 14px 28px;
+    background: #2563eb;
+    color: white;
+    text-decoration: none;
+    border-radius: 8px;
+    font-weight: 600;
+    transition: 0.3s ease;
+}
+
+.explore-button:hover {
+    background: #1d4ed8;
+    transform: translateY(-2px);
+}
+
+
+.explore-products {
+    margin-top: 28px;
+}
+
+
+/* =====================================
+   PRICEPULSE - RESPONSIVE LAYOUT
+   NAVBAR + HOMEPAGE + FOOTER
+===================================== */
+
+/* General responsive improvements */
+
+html {
+    width: 100%;
+    overflow-x: hidden;
+}
+
+body {
+    width: 100%;
+    overflow-x: hidden;
+}
+
+img {
+    max-width: 100%;
+}
+
+/* =====================================
+   TABLET RESPONSIVENESS
+===================================== */
+
+@media (max-width: 1024px) {
+
+    /* Navbar */
+    .navbar {
+        padding: 0 4%;
+    }
+
+    .logo {
+        font-size: 24px;
+    }
+
+    /* Hero section */
+    .hero h1 {
+        font-size: 44px;
+    }
+
+    .hero-description {
+        font-size: 16px;
+    }
+
+    /* Categories */
+    .categories-section,
+    .how-section {
+        padding: 60px 4%;
+    }
+
+    .categories-container {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    /* How it works */
+    .steps-container {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    /* Footer */
+    .footer-container {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 35px;
+    }
+}
+
+/* =====================================
+   MOBILE RESPONSIVENESS
+===================================== */
+
+@media (max-width: 768px) {
+
+    /* Navbar */
+    .navbar {
+        min-height: 65px;
+        height: auto;
+        padding: 12px 4%;
+        gap: 10px;
+    }
+
+    .logo {
+        font-size: 22px;
+    }
+
+    .nav-right {
+        gap: 8px;
+    }
+
+    .menu-btn {
+        width: 40px;
+        height: 40px;
+    }
+
+    .login-btn {
+        padding: 10px 16px;
+        font-size: 13px;
+    }
+
+    .menu-panel {
+        top: 75px;
+        right: 4%;
+        width: min(210px, 92vw);
+    }
+
+    /* Hero section */
+    .hero {
+        min-height: auto;
+        padding: 65px 20px;
+    }
+
+    .hero-tag {
+        font-size: 11px;
+        letter-spacing: 1.5px;
+    }
+
+    .hero h1 {
+        font-size: clamp(30px, 6vw, 40px);
+        line-height: 1.2;
+    }
+
+    .hero-description {
+        font-size: 15px;
+        line-height: 1.6;
+    }
+
+    /* Search box */
+    .search-box {
+        width: 100%;
+        flex-direction: column;
+        padding: 8px;
+        gap: 8px;
+    }
+
+    .search-box input {
+        width: 100%;
+        min-width: 0;
+        padding: 13px;
+    }
+
+    .search-box button {
+        width: 100%;
+    }
+
+    /* Categories */
+    .categories-section,
+    .how-section {
+        padding: 50px 5%;
+    }
+
+    .section-heading {
+        margin-bottom: 30px;
+    }
+
+    .section-heading h2 {
+        font-size: 28px;
+    }
+
+    .section-heading p:last-child {
+        font-size: 14px;
+        line-height: 1.6;
+    }
+
+    .categories-container {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 15px;
+    }
+
+    .category-card {
+        padding: 25px 12px;
+    }
+
+    .category-icon {
+        font-size: 34px;
+    }
+
+    /* How PricePulse Works */
+    .steps-container {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 15px;
+    }
+
+    .step-card {
+        padding: 25px 15px;
+    }
+
+    /* Footer */
+    .footer {
+        padding: 45px 5% 20px;
+    }
+
+    .footer-container {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 30px 20px;
+    }
+
+    .footer-bottom {
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+}
+
+/* =====================================
+   SMALL MOBILE DEVICES
+===================================== */
+
+@media (max-width: 480px) {
+
+    /* Navbar */
+    .navbar {
+        padding: 10px 4%;
+    }
+
+    .logo {
+        font-size: 19px;
+    }
+
+    .login-btn {
+        padding: 9px 12px;
+        font-size: 12px;
+    }
+
+    .menu-btn {
+        width: 36px;
+        height: 36px;
+        font-size: 18px;
+    }
+
+    /* Hero */
+    .hero {
+        padding: 50px 16px;
+    }
+
+    .hero h1 {
+        font-size: 32px;
+    }
+
+    .hero-description {
+        font-size: 14px;
+    }
+
+    /* Categories */
+    .categories-container {
+        grid-template-columns: 1fr;
+    }
+
+    .section-heading h2 {
+        font-size: 25px;
+    }
+
+    /* How it works */
+    .steps-container {
+        grid-template-columns: 1fr;
+    }
+
+    /* Footer */
+    .footer-container {
+        grid-template-columns: 1fr;
+        gap: 25px;
+    }
+
+    .footer-brand p {
+        max-width: 100%;
+    }
+
+    .footer-bottom {
+        flex-direction: column;
+        text-align: center;
+        font-size: 12px;
+    }
+}

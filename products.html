@@ -571,20 +571,32 @@
 
             } catch (error) {
                 console.error("Error loading products:", error);
-                productGrid.innerHTML =
-                    "<p>Could not load products. Check the backend server and try again.</p>";
+
+                productGrid.innerHTML = `
+        <p style="color:red;">
+            Error: ${error.message}
+        </p>
+    `;
             }
         }
 
 
+
         function searchProducts() {
 
-            let search = document.getElementById("productSearch").value;
+            const search =
+                document.getElementById("productSearch").value.trim();
 
-            let category = document.querySelector(".category-filter.active").dataset.category;
+            if (search === "") {
+                alert("Please enter a product name.");
+                return;
+            }
 
-            loadProducts(search, category);
+            window.location.href =
+                "search-results.html?query=" +
+                encodeURIComponent(search);
         }
+
 
         function filterByCategory(category) {
 

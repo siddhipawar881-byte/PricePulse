@@ -105,7 +105,9 @@
         }
 
 
+
         function isMatchingProduct(selectedProduct, product) {
+
             const selectedName = normalizeProductName(selectedProduct.name || "");
             const productName = normalizeProductName(product.name || "");
 
@@ -113,7 +115,89 @@
                 return false;
             }
 
-            // Reject conflicting storage capacities, such as 256GB vs 512GB.
+            // Reject accessories when searching for a main product.
+            const accessoryWords = [
+                "cover", "case", "charger", "cable",
+                "screen protector", "tempered glass",
+                "back cover", "skin", "holder",
+                "earphone case", "phone stand"
+            ];
+
+            const selectedIsAccessory = accessoryWords.some(word =>
+                selectedName.includes(word)
+            );
+
+            if (!selectedIsAccessory &&
+                accessoryWords.some(word => productName.includes(word))) {
+                return false;
+            }
+
+            // Identify common phone models and their variants.
+            function getPhoneModel(name) {
+
+                const patterns = [
+                    /\b(iphone)\s*(\d{1,2})\s*(pro\s*max|pro|max|plus|mini|e)?\b/,
+                    /\b(pixel)\s*(\d{1,2})\s*(pro|xl|a)?\b/,
+                    /\bgalaxy\s*(s\d{1,2})\s*(ultra|plus|fe)?\b/,
+                    /\bgalaxy\s*(a\d{1,2})\b/
+                ];
+
+                for (const pattern of patterns) {
+                    const match = name.match(pattern);
+
+                    if (match) {
+                        return match.slice(1)
+                            .filter(Boolean)
+                            .join(" ")
+                            .replace(/\s+/g, " ")
+                            .trim();
+                    }
+                }
+
+                return null;
+            }
+
+            const selectedModel = getPhoneModel(selectedName);
+            const resultModel = getPhoneModel(productName);
+
+            // If the selected product is a recognized phone model,
+            // require the exact same model and variant.
+            if (selectedModel) {
+
+                if (selectedModel !== resultModel) {
+                    return false;
+                }
+
+            } else {
+
+                // For other products, require a stronger word match.
+                const ignoredWords = [
+                    "the", "with", "for", "and", "new",
+                    "from", "inch", "display", "storage"
+                ];
+
+                const selectedWords = selectedName
+                    .split(" ")
+                    .filter(word => word.length > 2 && !ignoredWords.includes(word));
+
+                const productWords = new Set(
+                    productName.split(" ")
+                );
+
+                if (selectedWords.length === 0) {
+                    return false;
+                }
+
+                const matchCount = selectedWords.filter(
+                    word => productWords.has(word)
+                ).length;
+
+                if (matchCount / selectedWords.length < 0.8) {
+                    return false;
+                }
+            }
+
+            // Reject conflicting storage capacities.
             const storagePattern = /\b(\d+)\s*(gb|tb)\b/g;
 
             const getStorage = name =>
@@ -132,45 +216,9 @@
                 return false;
             }
 
-            // Reject conflicting RAM sizes, such as 8GB RAM vs 12GB RAM,
-            // when the product names explicitly identify RAM.
-            const ramPattern = /\b(\d+)\s*gb\s*ram\b/g;
-
-            const getRam = name =>
-                [...name.matchAll(ramPattern)]
-                    .map(match => match[1])
-                    .sort();
-
-            const selectedRam = getRam(selectedName);
-            const productRam = getRam(productName);
-
-            if (
-                selectedRam.length > 0 &&
-                productRam.length > 0 &&
-                selectedRam.join(",") !== productRam.join(",")
-            ) {
-                return false;
-            }
-
-            // Compare the remaining product-name words.
-            const selectedWords = selectedName
-                .split(" ")
-                .filter(word => word.length > 2);
-
-            const productWords = new Set(
-                productName.split(" ").filter(word => word.length > 2)
-            );
-
-            if (selectedWords.length === 0) {
-                return false;
-            }
-
-            const matchCount = selectedWords.filter(
-                word => productWords.has(word)
-            ).length;
-
-            return matchCount / selectedWords.length >= 0.5;
+            return true;
         }
+
 
 
         function sortComparisonProducts() {
