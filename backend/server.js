@@ -7,6 +7,27 @@ const fs = require("fs");
 const bcrypt = require("bcrypt");
 const session = require("express-session");
 const MySQLStore = require("express-mysql-session")(session);
+const nodemailer = require("nodemailer");
+const crypto = require("crypto");
+
+// Brevo Email Configuration
+const transporter = nodemailer.createTransport({
+    host: process.env.SMTP_HOST,
+    port: Number(process.env.SMTP_PORT),
+    secure: false,
+    auth: {
+        user: process.env.SMTP_USER,
+        pass: process.env.SMTP_PASS
+    }
+});
+
+transporter.verify()
+    .then(() => {
+        console.log("Brevo SMTP connection successful!");
+    })
+    .catch((error) => {
+        console.error("Brevo SMTP connection failed:", error.message);
+    });
 
 function normalizeAmazonProduct(product) {
 
@@ -122,6 +143,17 @@ const db = mysql.createPool({
     enableKeepAlive: true,
     keepAliveInitialDelay: 0
 });
+
+db.query(
+    "SELECT DATABASE() AS db, @@hostname AS host, @@port AS port, @@server_uuid AS server_id",
+    (err, results) => {
+        if (err) {
+            console.error("Database check failed:", err);
+        } else {
+            console.log("Backend database details:", results);
+        }
+    }
+);
 
 // Test database connection
 db.getConnection((err, connection) => {
@@ -1932,6 +1964,215 @@ app.post("/contact", async (req, res) => {
     }
 });
 
+
+app.post("/forgot-password", async (req, res) => {
+    try {
+        const { email } = req.body;
+
+        if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+            return res.status(400).json({
+                message: "Please enter a valid email address."
+            });
+        }
+
+        const cleanEmail = email.trim().toLowerCase();
+
+        // Find registered user
+        const [users] = await db.promise().query(
+            "SELECT id FROM users WHERE email = ?",
+            [cleanEmail]
+        );
+
+        // Same response whether the account exists or not
+        const genericMessage =
+            "If an account exists with this email, a password reset link will be sent.";
+
+        if (users.length === 0) {
+            return res.json({ message: genericMessage });
+        }
+
+        const userId = users[0].id;
+
+        // Generate secure random token
+        const resetToken = crypto.randomBytes(32).toString("hex");
+
+        // Store only the SHA-256 hash
+        const tokenHash = crypto
+            .createHash("sha256")
+            .update(resetToken)
+            .digest("hex");
+
+        // Remove older reset requests for this user
+        await db.promise().query(
+            "DELETE FROM password_resets WHERE user_id = ?",
+            [userId]
+        );
+
+        // Token expires after 15 minutes
+        await db.promise().query(
+            `INSERT INTO password_resets
+            (user_id, token_hash, expires_at)
+            VALUES (?, ?, DATE_ADD(UTC_TIMESTAMP(), INTERVAL 15 MINUTE))`,
+            [userId, tokenHash]
+        );
+
+        const frontendURL = process.env.FRONTEND_URL.replace(/\/$/, "");
+
+        const resetLink =
+            `${frontendURL}/reset-password.html?token=${resetToken}`;
+
+        // Send reset email through Brevo
+        try {
+            await transporter.sendMail({
+                from: `"PricePulse" <${process.env.MAIL_FROM}>`,
+                to: cleanEmail,
+                subject: "Reset Your PricePulse Password",
+                html: `
+                    <div style="font-family: Arial, sans-serif; padding: 20px;">
+                        <h2>Password Reset Request</h2>
+
+                        <p>Hello,</p>
+
+                        <p>We received a request to reset your PricePulse account password.</p>
+
+                        <p>Click the button below to create a new password:</p>
+
+                        <a href="${resetLink}"
+                           style="display:inline-block;
+                           padding:12px 20px;
+                           background:#2563eb;
+                           color:white;
+                           text-decoration:none;
+                           border-radius:6px;">
+                           Reset Password
+                        </a>
+
+                        <p>This link will expire in 15 minutes.</p>
+
+                        <p>If you did not request this, you can safely ignore this email.</p>
+
+                        <p>Regards,<br>PricePulse Team</p>
+                    </div>
+                `
+            });
+
+            console.log("Password reset email sent successfully.");
+
+        } catch (emailError) {
+            console.error("Password reset email failed:", emailError.message);
+
+            await db.promise().query(
+                "DELETE FROM password_resets WHERE token_hash = ?",
+                [tokenHash]
+            );
+        }
+
+        return res.json({ message: genericMessage });
+
+    } catch (error) {
+        console.error("Forgot password error:", error);
+
+        return res.status(500).json({
+            message: "Something went wrong. Please try again later."
+        });
+    }
+});
+
+
+app.post("/reset-password", async (req, res) => {
+    let connection;
+
+    try {
+        const { token, newPassword } = req.body;
+
+        // Validate input
+        if (!token || !newPassword) {
+            return res.status(400).json({
+                message: "Token and new password are required."
+            });
+        }
+
+        if (!/^[a-f0-9]{64}$/i.test(token)) {
+            return res.status(400).json({
+                message: "Invalid or expired reset link."
+            });
+        }
+
+        if (newPassword.length < 8) {
+            return res.status(400).json({
+                message: "Password must contain at least 8 characters."
+            });
+        }
+
+        // Hash the reset token
+        const tokenHash = crypto
+            .createHash("sha256")
+            .update(token)
+            .digest("hex");
+
+        connection = await db.promise().getConnection();
+
+        await connection.beginTransaction();
+
+        // Find a valid, unused, non-expired token
+        const [resetRecords] = await connection.query(
+            `SELECT user_id
+             FROM password_resets
+             WHERE token_hash = ?
+             AND used_at IS NULL
+             AND expires_at > UTC_TIMESTAMP()
+             FOR UPDATE`,
+            [tokenHash]
+        );
+
+        if (resetRecords.length === 0) {
+            await connection.rollback();
+
+            return res.status(400).json({
+                message: "This reset link is invalid or has expired. Please request a new one."
+            });
+        }
+
+        const userId = resetRecords[0].user_id;
+
+        // Hash the new password
+        const hashedPassword = await bcrypt.hash(newPassword, 10);
+
+        // Update user's password
+        await connection.query(
+            "UPDATE users SET password = ? WHERE id = ?",
+            [hashedPassword, userId]
+        );
+
+        // Invalidate all reset links for this user
+        await connection.query(
+            "DELETE FROM password_resets WHERE user_id = ?",
+            [userId]
+        );
+
+        await connection.commit();
+
+        return res.json({
+            message: "Your password has been reset successfully. Please log in."
+        });
+
+    } catch (error) {
+        if (connection) {
+            await connection.rollback();
+        }
+
+        console.error("Reset password error:", error.message);
+
+        return res.status(500).json({
+            message: "Could not reset your password. Please try again."
+        });
+
+    } finally {
+        if (connection) {
+            connection.release();
+        }
+    }
+});
 
 const PORT = process.env.PORT || 3000;
 
