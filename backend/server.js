@@ -1895,6 +1895,7 @@ app.post("/product-prices", (req, res) => {
 });
 
 
+
 app.post("/contact", async (req, res) => {
     try {
         const { name, email, subject, message } = req.body;
@@ -1922,39 +1923,50 @@ app.post("/contact", async (req, res) => {
             });
         }
 
-        // Save the message in MySQL
+        // Save message in database
         const sql = `
             INSERT INTO contact_messages
                 (name, email, subject, message)
             VALUES (?, ?, ?, ?)
         `;
 
-        db.execute(sql, [
+        await db.promise().execute(sql, [
             name.trim(),
             email.trim(),
             subject.trim(),
             message.trim()
-        ], (err) => {
+        ]);
 
-            if (err) {
-                console.error("Contact form error:", err);
+        console.log("Contact message saved successfully!");
 
-                return res.status(500).json({
-                    success: false,
-                    message: "Could not submit your message. Please try again."
-                });
-            }
+        // Send email notification through Brevo
+        try {
+            await transporter.sendMail({
+                from: process.env.MAIL_FROM,
+                to: process.env.MAIL_FROM,
+                replyTo: email.trim(),
+                subject: `New Contact Us Message: ${subject.trim()}`,
+                text: `
+New message received on PricePulse!
 
-            return res.status(201).json({
-                success: true,
-                message: "Your message has been saved successfully."
+Name: ${name.trim()}
+Email: ${email.trim()}
+Subject: ${subject.trim()}
+
+Message:
+${message.trim()}
+                `
             });
 
-        });
+            console.log("Contact notification email sent successfully!");
+
+        } catch (mailError) {
+            console.error("Contact notification email failed:", mailError.message);
+        }
 
         return res.status(201).json({
             success: true,
-            message: "Your message has been saved successfully."
+            message: "Your message has been submitted successfully."
         });
 
     } catch (error) {
