@@ -147,16 +147,6 @@ const db = mysql.createPool({
     keepAliveInitialDelay: 0
 });
 
-db.query(
-    "SELECT DATABASE() AS db, @@hostname AS host, @@port AS port, @@server_uuid AS server_id",
-    (err, results) => {
-        if (err) {
-            console.error("Database check failed:", err);
-        } else {
-            console.log("Backend database details:", results);
-        }
-    }
-);
 
 // Test database connection
 db.getConnection((err, connection) => {
